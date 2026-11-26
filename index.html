@@ -32,7 +32,7 @@
 <!-- ===== BISMILLAH SPLASH SCREEN ===== -->
 <div id="splashScreen" class="splash-overlay">
   <div class="splash-inner">
-    <img src="bismillah.jpg" alt="Bismillah ir-Rahman ir-Rahim" class="splash-img">
+    <img id="splashImg" src="bismillah.jpg" alt="Splash" class="splash-img">
     <div class="splash-brand">Al Mukhtar Petroleum</div>
     <div class="splash-tagline">Fuel Dip Calculator</div>
     <div class="splash-loading">
@@ -172,6 +172,113 @@
         <div id="siteDetailsMsg" class="pin-setup-msg"></div>
         <button type="button" class="save-btn" onclick="saveSiteDetails()" data-i18n="common.save">Save</button>
       </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🛢 Tank Names</div>
+        <div class="modal-row-sub">Tank ka naam yahan se badlein — poori application mein (tank cards, overview, dip chart, readings, stock, unloading, reports, print/PDF/Excel) har jagah khud badal jayega.</div>
+      </div>
+      <div class="pin-setup" style="display:flex;">
+        <label class="field">
+          <span class="field-label">Tank 1 Name</span>
+          <input id="tankNameInput_t50" class="settings-input" type="text" maxlength="30" autocomplete="off" placeholder="e.g. 50-KL Tank">
+        </label>
+        <label class="field">
+          <span class="field-label">Tank 2 Name</span>
+          <input id="tankNameInput_t25" class="settings-input" type="text" maxlength="30" autocomplete="off" placeholder="e.g. 25-KL Tank">
+        </label>
+        <div id="tankNamesMsg" class="pin-setup-msg"></div>
+        <div class="backup-restore-grid">
+          <button type="button" class="save-btn" onclick="saveTankNames()">Save Names</button>
+          <button type="button" class="save-btn save-btn-secondary" onclick="resetTankNames()">↺ Default Names</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🖼️ Splash Screen</div>
+        <div class="modal-row-sub">App start hone par dikhne wali image aur woh kitni der dikhe (seconds).</div>
+      </div>
+      <div class="splash-settings">
+        <div class="splash-image-row">
+          <img id="splashPreviewImg" class="splash-preview-img" src="bismillah.jpg" alt="Splash image preview">
+          <div class="splash-image-btns">
+            <button type="button" class="save-btn" onclick="triggerSplashFile()">🖼️ Change Image</button>
+            <button type="button" class="save-btn save-btn-secondary" onclick="resetSplashImage()">↺ Default Image</button>
+          </div>
+        </div>
+        <input type="file" id="splashFileInput" accept="image/*" style="display:none;" onchange="onSplashFileChosen(this)">
+        <div class="splash-time-row">
+          <span class="field-label">⏱ Splash Time</span>
+          <input type="range" id="splashTimeRange" min="1" max="15" step="0.1" value="4.8" oninput="onSplashTimeInput(this.value)">
+          <strong id="splashTimeLabel">4.8 sec</strong>
+        </div>
+        <div id="splashMsg" class="pin-setup-msg"></div>
+        <div class="backup-restore-grid">
+          <button type="button" class="save-btn save-btn-secondary" onclick="previewSplash()">▶ Preview Splash</button>
+          <button type="button" class="save-btn save-btn-secondary" onclick="resetSplashTime()">↺ Default Time (4.8s)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🧭 Bottom Menu Style</div>
+        <div class="modal-row-sub">Neeche wale modules ki position, alignment, module name, corner aur border style. Tabdeeli foran apply hoti hai.</div>
+      </div>
+      <div class="nav-style-grid">
+        <label class="field">
+          <span class="field-label">📍 Position</span>
+          <select class="scheme-select" data-nav-key="pos" onchange="onNavStyleChange('pos',this.value)">
+            <option value="bottom">Bottom (Neeche)</option>
+            <option value="top">Top (Upar)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">↔ Alignment</span>
+          <select class="scheme-select" data-nav-key="align" onchange="onNavStyleChange('align',this.value)">
+            <option value="spread">Spread (Full Width)</option>
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">🏷️ Module Name</span>
+          <select class="scheme-select" data-nav-key="labels" onchange="onNavStyleChange('labels',this.value)">
+            <option value="show">Show Name</option>
+            <option value="hide">Hide (Icons Only)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">🔠 Name / Icon Size</span>
+          <select class="scheme-select" data-nav-key="size" onchange="onNavStyleChange('size',this.value)">
+            <option value="sm">Small</option>
+            <option value="md">Medium</option>
+            <option value="lg">Large</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">◰ Corner / Curve Style</span>
+          <select class="scheme-select" data-nav-key="corner" onchange="onNavStyleChange('corner',this.value)">
+            <option value="sharp">Sharp (Square)</option>
+            <option value="round">Rounded</option>
+            <option value="pill">Curved (Capsule)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">▭ Border Style</span>
+          <select class="scheme-select" data-nav-key="border" onchange="onNavStyleChange('border',this.value)">
+            <option value="none">No Border</option>
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="double">Double</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" class="save-btn save-btn-secondary" onclick="resetNavStyle()">↺ Default Menu Style</button>
     </div>
 
     <div class="modal-row">
@@ -413,8 +520,8 @@
         <label class="field">
           <span class="field-label">🛢 Unloading Tank</span>
           <select id="eu_tank" class="scheme-select">
-            <option value="t50">50-KL Tank</option>
-            <option value="t25">25-KL Tank</option>
+            <option value="t50" data-tank-name="t50">50-KL Tank</option>
+            <option value="t25" data-tank-name="t25">25-KL Tank</option>
           </select>
         </label>
         <label class="field">
@@ -461,8 +568,8 @@
     </div>
 
     <div class="site-info-grid">
-      <div class="spec-row"><span class="spec-label">🛢 50-KL Tank Capacity</span><span class="spec-value">49,855 L</span></div>
-      <div class="spec-row"><span class="spec-label">🛢 25-KL Tank Capacity</span><span class="spec-value">23,950 L</span></div>
+      <div class="spec-row"><span class="spec-label">🛢 <span data-tank-name="t50">50-KL Tank</span> Capacity</span><span class="spec-value">49,855 L</span></div>
+      <div class="spec-row"><span class="spec-label">🛢 <span data-tank-name="t25">25-KL Tank</span> Capacity</span><span class="spec-value">23,950 L</span></div>
       <div class="spec-row"><span class="spec-label">Total Storage Capacity</span><span class="spec-value">73,805 L</span></div>
     </div>
   </section>
@@ -504,7 +611,7 @@
 
     <section class="tank-card" data-tank="t50">
       <div class="tank-card-head">
-        <span class="tank-chip">🛢 50-KL Tank</span>
+        <span class="tank-chip">🛢 <span data-tank-name="t50">50-KL Tank</span></span>
         <span class="tank-capacity">cap. 49,855&nbsp;L</span>
       </div>
 
@@ -546,8 +653,8 @@
           </label>
 
           <div class="btn-row">
-            <button type="button" class="save-btn" onclick="saveReading('t50','50-KL')"><span data-i18n="tank.save">💾 Save reading</span></button>
-            <button type="button" class="copy-btn" id="copyBtn50" onclick="copyResult('t50','r50','note50','copyBtn50','50-KL')"><span data-i18n="tank.copy">📋 Copy Result</span></button>
+            <button type="button" class="save-btn" onclick="saveReading('t50')"><span data-i18n="tank.save">💾 Save reading</span></button>
+            <button type="button" class="copy-btn" id="copyBtn50" onclick="copyResult('t50','r50','note50','copyBtn50','t50')"><span data-i18n="tank.copy">📋 Copy Result</span></button>
             <button type="button" class="clear-btn" onclick="clearInput('t50',tank50,'r50')"><span data-i18n="tank.clear">✕ Clear</span></button>
           </div>
 
@@ -577,7 +684,7 @@
 
     <section class="tank-card" data-tank="t25">
       <div class="tank-card-head">
-        <span class="tank-chip">🛢 25-KL Tank</span>
+        <span class="tank-chip">🛢 <span data-tank-name="t25">25-KL Tank</span></span>
         <span class="tank-capacity">cap. 23,950&nbsp;L</span>
       </div>
 
@@ -619,8 +726,8 @@
           </label>
 
           <div class="btn-row">
-            <button type="button" class="save-btn" onclick="saveReading('t25','25-KL')"><span data-i18n="tank.save">💾 Save reading</span></button>
-            <button type="button" class="copy-btn" id="copyBtn25" onclick="copyResult('t25','r25','note25','copyBtn25','25-KL')"><span data-i18n="tank.copy">📋 Copy Result</span></button>
+            <button type="button" class="save-btn" onclick="saveReading('t25')"><span data-i18n="tank.save">💾 Save reading</span></button>
+            <button type="button" class="copy-btn" id="copyBtn25" onclick="copyResult('t25','r25','note25','copyBtn25','t25')"><span data-i18n="tank.copy">📋 Copy Result</span></button>
             <button type="button" class="clear-btn" onclick="clearInput('t25',tank25,'r25')"><span data-i18n="tank.clear">✕ Clear</span></button>
           </div>
 
@@ -741,8 +848,8 @@
     </div>
 
     <div class="chart-tank-toggle">
-      <button type="button" class="mode-btn is-active" data-tank="t50" onclick="setChartTank('t50')">🛢 50-KL Tank</button>
-      <button type="button" class="mode-btn" data-tank="t25" onclick="setChartTank('t25')">🛢 25-KL Tank</button>
+      <button type="button" class="mode-btn is-active" data-tank="t50" onclick="setChartTank('t50')">🛢 <span data-tank-name="t50">50-KL Tank</span></button>
+      <button type="button" class="mode-btn" data-tank="t25" onclick="setChartTank('t25')">🛢 <span data-tank-name="t25">25-KL Tank</span></button>
     </div>
 
     <div class="chart-search">
@@ -811,8 +918,8 @@
       <label class="field">
         <span class="field-label">🛢 Dip Chart (Tank)</span>
         <select id="sk_tank" class="scheme-select" onchange="onStockDipMM()">
-          <option value="t50">50-KL Tank</option>
-          <option value="t25">25-KL Tank</option>
+          <option value="t50" data-tank-name="t50">50-KL Tank</option>
+          <option value="t25" data-tank-name="t25">25-KL Tank</option>
         </select>
       </label>
       <label class="field">
@@ -873,8 +980,8 @@
       <label class="field">
         <span class="field-label">🛢 <span data-i18n="unload.tank">Unloading Tank</span></span>
         <select id="ul_tank" class="scheme-select" onchange="calcUnload()">
-          <option value="t50">50-KL Tank</option>
-          <option value="t25">25-KL Tank</option>
+          <option value="t50" data-tank-name="t50">50-KL Tank</option>
+          <option value="t25" data-tank-name="t25">25-KL Tank</option>
         </select>
       </label>
     </div>
@@ -993,8 +1100,8 @@
         <label class="field">
           <span class="field-label">🛢 Dip Chart (Tank)</span>
           <select id="es_tank" class="scheme-select" onchange="onEditStockDipMM()">
-            <option value="t50">50-KL Tank</option>
-            <option value="t25">25-KL Tank</option>
+            <option value="t50" data-tank-name="t50">50-KL Tank</option>
+            <option value="t25" data-tank-name="t25">25-KL Tank</option>
           </select>
         </label>
         <label class="field">

@@ -80,6 +80,254 @@ function getSiteHeaderText(){
   return {name:name, address:addr};
 }
 
+/* ================= Tank Names (editable in Settings, used everywhere) ================= */
+const TANK_NAMES_KEY='fuelDipTankNames';
+const TANK_DEFAULT_NAMES={ t50:'50-KL Tank', t25:'25-KL Tank' };
+
+function getTankNames(){
+  let saved={};
+  try{ saved=JSON.parse(localStorage.getItem(TANK_NAMES_KEY))||{}; }catch(e){ saved={}; }
+  const pick=function(id){ const v=saved&&saved[id]; return (v && String(v).trim()) || TANK_DEFAULT_NAMES[id]; };
+  return { t50:pick('t50'), t25:pick('t25') };
+}
+function getTankName(id){
+  const n=getTankNames();
+  return n[id] || TANK_DEFAULT_NAMES[id] || String(id||'');
+}
+/* Old saved entries only stored the label text ("50-KL"/"25-KL"); this maps them to a tank id. */
+function tankIdFromLabel(label){
+  const s=String(label||'');
+  if(s==='t50'||s==='t25') return s;
+  if(s.indexOf('50')!==-1) return 't50';
+  if(s.indexOf('25')!==-1) return 't25';
+  return '';
+}
+function tankNameFromAny(x){
+  return (x==='t50'||x==='t25') ? getTankName(x) : String(x||'');
+}
+function entryTankId(e){ return (e && (e.tankId || tankIdFromLabel(e.tank))) || ''; }
+function entryTankName(e){ const id=entryTankId(e); return id ? getTankName(id) : String((e&&e.tank)||''); }
+function unloadEntryTankId(e){ return (e && (e.tankId || tankIdFromLabel(e.tankLabel))) || ''; }
+function unloadEntryTankName(e){ const id=unloadEntryTankId(e); return id ? getTankName(id) : String((e&&e.tankLabel)||''); }
+
+function applyTankNames(){
+  const n=getTankNames();
+  document.querySelectorAll('[data-tank-name]').forEach(function(el){
+    const id=el.getAttribute('data-tank-name');
+    if(n[id]) el.textContent=n[id];
+  });
+}
+function refreshAfterTankRename(){
+  applyTankNames();
+  try{ renderHistory(); }catch(e){}
+  try{ renderStockHistory(); }catch(e){}
+  try{ renderUnloadHistory(); }catch(e){}
+  try{ calcUnload(); }catch(e){}
+}
+function loadTankNamesIntoSettings(){
+  const n=getTankNames();
+  const a=document.getElementById('tankNameInput_t50');
+  const b=document.getElementById('tankNameInput_t25');
+  if(a) a.value=n.t50;
+  if(b) b.value=n.t25;
+  const msg=document.getElementById('tankNamesMsg');
+  if(msg){ msg.innerText=''; msg.className='pin-setup-msg'; }
+}
+function saveTankNames(){
+  const a=document.getElementById('tankNameInput_t50');
+  const b=document.getElementById('tankNameInput_t25');
+  const msg=document.getElementById('tankNamesMsg');
+  const n50=(a.value||'').trim().replace(/\s+/g,' ');
+  const n25=(b.value||'').trim().replace(/\s+/g,' ');
+  if(!n50 || !n25){
+    msg.innerText='Dono tanks ke naam khali nahi ho sakte.';
+    msg.className='pin-setup-msg err';
+    return;
+  }
+  if(n50.toLowerCase()===n25.toLowerCase()){
+    msg.innerText='Dono tanks ka naam alag alag hona chahiye.';
+    msg.className='pin-setup-msg err';
+    return;
+  }
+  try{ localStorage.setItem(TANK_NAMES_KEY, JSON.stringify({t50:n50,t25:n25})); }catch(e){}
+  refreshAfterTankRename();
+  msg.innerText='Tank names save ho gaye — har jagah update ho gaye.';
+  msg.className='pin-setup-msg ok';
+}
+function resetTankNames(){
+  try{ localStorage.removeItem(TANK_NAMES_KEY); }catch(e){}
+  refreshAfterTankRename();
+  loadTankNamesIntoSettings();
+  const msg=document.getElementById('tankNamesMsg');
+  if(msg){ msg.innerText='Default tank names wapis lag gaye.'; msg.className='pin-setup-msg ok'; }
+}
+applyTankNames();
+
+/* ================= Splash screen settings (image + time) ================= */
+const SPLASH_IMG_KEY='fuelDipSplashImage';
+const SPLASH_TIME_KEY='fuelDipSplashSeconds';
+const SPLASH_DEFAULT_SECONDS=4.8;
+const SPLASH_DEFAULT_IMG='bismillah.jpg';
+
+function getSplashSeconds(){
+  let v=NaN;
+  try{ v=parseFloat(localStorage.getItem(SPLASH_TIME_KEY)); }catch(e){}
+  if(isNaN(v)) return SPLASH_DEFAULT_SECONDS;
+  return Math.min(15, Math.max(1, v));
+}
+function getSplashImage(){
+  try{ return localStorage.getItem(SPLASH_IMG_KEY)||''; }catch(e){ return ''; }
+}
+function applySplashImage(){
+  const custom=getSplashImage();
+  ['splashImg','splashPreviewImg'].forEach(function(id){
+    const img=document.getElementById(id);
+    if(!img) return;
+    img.onerror=function(){ img.onerror=null; img.src=SPLASH_DEFAULT_IMG; };
+    img.src=custom||SPLASH_DEFAULT_IMG;
+  });
+}
+function setSplashMsg(text,cls){
+  const m=document.getElementById('splashMsg');
+  if(m){ m.innerText=text||''; m.className='pin-setup-msg'+(cls?(' '+cls):''); }
+}
+function renderSplashSettings(){
+  const s=getSplashSeconds();
+  const r=document.getElementById('splashTimeRange');
+  const l=document.getElementById('splashTimeLabel');
+  if(r) r.value=s;
+  if(l) l.textContent=s.toFixed(1)+' sec';
+  applySplashImage();
+  setSplashMsg('');
+}
+function onSplashTimeInput(v){
+  const s=Math.min(15, Math.max(1, parseFloat(v)||SPLASH_DEFAULT_SECONDS));
+  try{ localStorage.setItem(SPLASH_TIME_KEY, String(s)); }catch(e){}
+  const l=document.getElementById('splashTimeLabel');
+  if(l) l.textContent=s.toFixed(1)+' sec';
+}
+function resetSplashTime(){
+  try{ localStorage.removeItem(SPLASH_TIME_KEY); }catch(e){}
+  renderSplashSettings();
+  setSplashMsg('Splash time default (4.8 sec) par wapis aa gaya.','ok');
+}
+function triggerSplashFile(){
+  const i=document.getElementById('splashFileInput');
+  if(i) i.click();
+}
+function onSplashFileChosen(input){
+  const file=input.files && input.files[0];
+  if(!file) return;
+  if(!/^image\//.test(file.type)){
+    setSplashMsg('Sirf image file select karein (PNG / JPG / WEBP).','err');
+    input.value='';
+    return;
+  }
+  const reader=new FileReader();
+  reader.onerror=function(){ setSplashMsg('Image parh nahi saki. Dobara koshish karein.','err'); input.value=''; };
+  reader.onload=function(ev){
+    const img=new Image();
+    img.onerror=function(){ setSplashMsg('Ye image open nahi ho saki.','err'); input.value=''; };
+    img.onload=function(){
+      const MAX=900;
+      let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      const k=Math.min(1, MAX/Math.max(w,h));
+      w=Math.max(1,Math.round(w*k)); h=Math.max(1,Math.round(h*k));
+      const keepAlpha=/png|gif|webp|svg/.test(file.type);
+      let url='';
+      try{
+        let c=document.createElement('canvas'); c.width=w; c.height=h;
+        let ctx=c.getContext('2d');
+        if(keepAlpha){
+          ctx.drawImage(img,0,0,w,h);
+          url=c.toDataURL('image/png');
+        }
+        if(!keepAlpha || url.length>1400000){
+          c=document.createElement('canvas'); c.width=w; c.height=h;
+          ctx=c.getContext('2d');
+          ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,w,h);
+          ctx.drawImage(img,0,0,w,h);
+          url=c.toDataURL('image/jpeg',0.88);
+        }
+        localStorage.setItem(SPLASH_IMG_KEY,url);
+        applySplashImage();
+        setSplashMsg('Splash image save ho gayi. Agli dafa app start hone par yehi dikhegi.','ok');
+      }catch(err){
+        setSplashMsg('Image save nahi ho saki (storage full ho sakta hai). Chhoti image try karein.','err');
+      }
+      input.value='';
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function resetSplashImage(){
+  try{ localStorage.removeItem(SPLASH_IMG_KEY); }catch(e){}
+  applySplashImage();
+  setSplashMsg('Default splash image wapis lag gayi.','ok');
+}
+function previewSplash(){
+  const splash=document.getElementById('splashScreen');
+  if(!splash) return;
+  closeSettings();
+  clearTimeout(window._splashPreviewTimer);
+  const finish=function(){
+    clearTimeout(window._splashPreviewTimer);
+    splash.removeEventListener('click',finish);
+    splash.classList.add('splash-hide');
+    setTimeout(function(){ splash.style.display='none'; },650);
+  };
+  splash.style.display='flex';
+  splash.classList.remove('splash-hide');
+  splash.querySelectorAll('.splash-img,.splash-brand,.splash-tagline,.splash-loading,.splash-dev').forEach(function(el){
+    el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+  });
+  splash.addEventListener('click',finish);
+  window._splashPreviewTimer=setTimeout(finish, getSplashSeconds()*1000);
+}
+applySplashImage();
+
+/* ================= Bottom menu style settings ================= */
+const NAV_STYLE_KEY='fuelDipNavStyle';
+const NAV_STYLE_DEFAULT={ pos:'bottom', align:'spread', labels:'show', size:'md', corner:'round', border:'none' };
+const NAV_STYLE_ALLOWED={
+  pos:['bottom','top'], align:['spread','left','center','right'], labels:['show','hide'],
+  size:['sm','md','lg'], corner:['sharp','round','pill'], border:['none','solid','dashed','double']
+};
+function getNavStyle(){
+  let saved={};
+  try{ saved=JSON.parse(localStorage.getItem(NAV_STYLE_KEY))||{}; }catch(e){ saved={}; }
+  const out={};
+  Object.keys(NAV_STYLE_DEFAULT).forEach(function(k){
+    out[k]=(NAV_STYLE_ALLOWED[k].indexOf(saved[k])!==-1) ? saved[k] : NAV_STYLE_DEFAULT[k];
+  });
+  return out;
+}
+function applyNavStyle(){
+  const s=getNavStyle();
+  Object.keys(s).forEach(function(k){ document.body.setAttribute('data-nav-'+k, s[k]); });
+}
+function onNavStyleChange(key,value){
+  if(!NAV_STYLE_ALLOWED[key] || NAV_STYLE_ALLOWED[key].indexOf(value)===-1) return;
+  const s=getNavStyle();
+  s[key]=value;
+  try{ localStorage.setItem(NAV_STYLE_KEY, JSON.stringify(s)); }catch(e){}
+  applyNavStyle();
+}
+function renderNavStyleSettings(){
+  const s=getNavStyle();
+  document.querySelectorAll('[data-nav-key]').forEach(function(sel){
+    const k=sel.getAttribute('data-nav-key');
+    if(s[k]) sel.value=s[k];
+  });
+}
+function resetNavStyle(){
+  try{ localStorage.removeItem(NAV_STYLE_KEY); }catch(e){}
+  applyNavStyle();
+  renderNavStyleSettings();
+}
+applyNavStyle();
+
 /* ---------- Live saved-entry counts (Reading / Stock / Unload) ---------- */
 function renderEntryCounts(){
   let readingCount=0, stockCount=0, unloadCount=0;
@@ -283,7 +531,8 @@ function saveReading(inputId,tankLabel){
 
   const now=new Date();
   const entry={
-    tank:tankLabel,
+    tank:getTankName(inputId),
+    tankId:inputId,
     dip:parseFloat(dip),
     volume:volumeText,
     note:noteInput?noteInput.value.trim():'',
@@ -312,7 +561,7 @@ function deleteReading(index){
   const list=loadHistory();
   if(index<0||index>=list.length) return;
   const e=list[index];
-  const label=e.tank+' — '+e.dip+'mm ('+(e.day?e.day+', ':'')+e.time+')'+(e.note?'\nNote: '+e.note:'');
+  const label=entryTankName(e)+' — '+e.dip+'mm ('+(e.day?e.day+', ':'')+e.time+')'+(e.note?'\nNote: '+e.note:'');
   if(!confirm('Delete this reading?\n\n'+label)) return;
   list.splice(index,1);
   persistHistory(list);
@@ -327,7 +576,7 @@ function openEditReading(index){
   const e=list[index];
   if(!e) return;
   editingReadingIndex=index;
-  document.getElementById('editReadingTank').textContent=e.tank;
+  document.getElementById('editReadingTank').textContent=entryTankName(e);
   document.getElementById('editReadingDip').value=e.dip;
   document.getElementById('editReadingNote').value=e.note||'';
   const msg=document.getElementById('editReadingMsg');
@@ -357,7 +606,7 @@ function saveEditReading(){
     return;
   }
 
-  const tankData = (e.tank||'').indexOf('50')!==-1 ? tank50 : tank25;
+  const tankData = entryTankId(e)==='t50' ? tank50 : tank25;
   const newVolNum = interp(tankData,newDip);
   if(newVolNum==null){
     if(msg) msg.textContent='Ye dip value tank ki range se bahar hai.';
@@ -446,7 +695,7 @@ function renderHistory(){
   container.innerHTML=list.map(function(o){
     const e=o.e, i=o.idx;
     return '<div class="history-row history-row-clickable'+(e.note?' has-note':'')+'" onclick="showReadingImage('+i+')" title="Tap to view as image">'+
-      '<span class="history-tank">'+escapeHtml(e.tank)+'</span>'+
+      '<span class="history-tank">'+escapeHtml(entryTankName(e))+'</span>'+
       '<span class="history-dip">'+e.dip+' mm</span>'+
       '<span class="history-vol">'+escapeHtml(e.volume)+'</span>'+
       '<span class="history-time">'+(e.day?e.day+', ':'')+escapeHtml(e.time)+'</span>'+
@@ -505,7 +754,7 @@ function exportHistoryCSV(){
   headerRows.push([]);
   const rows=headerRows.concat([['Tank','Dip (mm)','Volume','Day','Date & Time','Note']]);
   list.forEach(e=>{
-    rows.push([e.tank,e.dip,e.volume,e.day||'',e.time,e.note||'']);
+    rows.push([entryTankName(e),e.dip,e.volume,e.day||'',e.time,e.note||'']);
   });
 
   const csvContent=rows.map(r=>r.map(csvEscape).join(',')).join('\r\n');
@@ -550,7 +799,7 @@ function exportHistoryPDF(){
   doc.text('Generated: '+formatDateTimeDMY(new Date())+'   |   Date Range: '+rangeLabel(range),14,y);
   y+=8;
 
-  const rows=list.map(e=>[e.tank,e.dip+' mm',e.volume,e.day||'',e.time,e.note||'']);
+  const rows=list.map(e=>[entryTankName(e),e.dip+' mm',e.volume,e.day||'',e.time,e.note||'']);
 
   doc.autoTable({
     startY:y,
@@ -585,7 +834,7 @@ function exportHistoryExcel(){
   rows.push(['Date Range',rangeLabel(range)]);
   rows.push([]);
   rows.push(['Tank','Dip (mm)','Volume','Day','Date & Time','Note']);
-  list.forEach(e=>rows.push([e.tank,e.dip,e.volume,e.day||'',e.time,e.note||'']));
+  list.forEach(e=>rows.push([entryTankName(e),e.dip,e.volume,e.day||'',e.time,e.note||'']));
 
   const ws=XLSX.utils.aoa_to_sheet(rows);
   ws['!cols']=[{wch:14},{wch:12},{wch:14},{wch:8},{wch:22},{wch:28}];
@@ -615,7 +864,7 @@ function shareHistoryWhatsApp(){
   recent.forEach(e=>{
     const dayPart=e.day?e.day+', ':'';
     const notePart=e.note?' — 📝 '+e.note:'';
-    msg+='• '+e.tank+' — '+e.dip+'mm → '+e.volume+' ('+dayPart+e.time+')'+notePart+'\n';
+    msg+='• '+entryTankName(e)+' — '+e.dip+'mm → '+e.volume+' ('+dayPart+e.time+')'+notePart+'\n';
   });
   msg+='\nSent from Fuel Dip Calculator app.';
 
@@ -884,6 +1133,9 @@ function openSettings(){
 
   renderLastBackupInfo();
   loadSiteDetailsIntoSettings();
+  loadTankNamesIntoSettings();
+  renderSplashSettings();
+  renderNavStyleSettings();
 
   modal.style.display='flex';
 }
@@ -1153,10 +1405,13 @@ function hideSplashAndReveal(){
   setTimeout(function(){ splash.style.display='none'; },650);
 }
 applySiteDetails();
-setTimeout(hideSplashAndReveal,4800);
+setTimeout(hideSplashAndReveal,Math.round(getSplashSeconds()*1000));
 
 /* ---------- Dip Chart page (multi-tank calibration reference table) ---------- */
-const CHART_TANKS={ t50:{data:tank50,label:'50-KL Tank'}, t25:{data:tank25,label:'25-KL Tank'} };
+const CHART_TANKS={
+  t50:{data:tank50, get label(){ return getTankName('t50'); }},
+  t25:{data:tank25, get label(){ return getTankName('t25'); }}
+};
 let chartActiveTank='t50';
 let chartSearchMode='mm';
 
@@ -1309,7 +1564,7 @@ function copyResult(dipId, valueId, noteId, btnId, tankLabel){
   const dayStr = formatDayShort(now);
   const dateTimeStr = formatDateDMY(now)+' '+formatTimeHM(now);
 
-  let text = 'Tank: '+(tankLabel||'')+'\n'+
+  let text = 'Tank: '+tankNameFromAny(tankLabel)+'\n'+
     'Dip: '+(dip!==''?dip+' mm':'—')+'\n'+
     'Available Fuel: '+volume+'\n'+
     'Note: '+(note!==''?note:'—')+'\n'+
@@ -1912,7 +2167,7 @@ function buildReadingReceiptCanvas(e){
   const rowH=32;
 
   const rows=[
-    ['Tank', e.tank||'-'],
+    ['Tank', entryTankName(e)||'-'],
     ['Dip', e.dip+' mm'],
     ['Available Fuel', e.volume||'-'],
     ['Day', e.day||'-'],
@@ -2217,7 +2472,10 @@ function onStockProductChange(){
 }
 
 /* ================= Fuel Tanker Unloading Status ================= */
-const UNLOAD_TANKS={ t50:{data:tank50,label:'50-KL Tank'}, t25:{data:tank25,label:'25-KL Tank'} };
+const UNLOAD_TANKS={
+  t50:{data:tank50, get label(){ return getTankName('t50'); }},
+  t25:{data:tank25, get label(){ return getTankName('t25'); }}
+};
 const UNLOAD_HISTORY_KEY='fuelTankerUnloadHistory';
 const UNLOAD_HISTORY_LIMIT=1000;
 
@@ -2293,6 +2551,7 @@ function gatherUnloadData(){
     driver: document.getElementById('ul_driver').value.trim(),
     contact: document.getElementById('ul_contact').value.trim(),
     tankLabel: tank.label,
+    tankId: tankSel,
     curDip: document.getElementById('ul_curDip').value,
     curLtrs: document.getElementById('ul_curLtrs').innerText,
     prvDip: document.getElementById('ul_prvDip').value,
@@ -2398,7 +2657,7 @@ function openEditUnload(index){
   document.getElementById('eu_vehicle').value=e.vehicle||'';
   document.getElementById('eu_driver').value=e.driver||'';
   document.getElementById('eu_contact').value=e.contact||'';
-  document.getElementById('eu_tank').value=(e.tankLabel||'').indexOf('50')!==-1?'t50':'t25';
+  document.getElementById('eu_tank').value=unloadEntryTankId(e)||'t50';
   document.getElementById('eu_curDip').value=e.curDip||'';
   document.getElementById('eu_prvDip').value=e.prvDip||'';
   document.getElementById('eu_sale').value=(e.sale||'0').toString().replace(/,/g,'');
@@ -2451,6 +2710,7 @@ function saveEditUnload(){
     driver:document.getElementById('eu_driver').value.trim(),
     contact:document.getElementById('eu_contact').value.trim(),
     tankLabel:tank.label,
+    tankId:tankSel,
     curDip:document.getElementById('eu_curDip').value,
     curLtrs:curLtrs!=null?fmtNum(curLtrs)+' L':'— L',
     prvDip:document.getElementById('eu_prvDip').value,
@@ -2467,7 +2727,8 @@ function saveEditUnload(){
   const changedFields=[];
   const labels={vendor:'Vendor',vehicle:'Vehicle No',driver:'Driver',contact:'Contact',tankLabel:'Tank',curDip:'Current Dip',prvDip:'Prv Dip',sale:'Sale Liters',invStock:'Inv Stock',date:'Date'};
   Object.keys(labels).forEach(function(k){
-    if(String(old[k]||'')!==String(updated[k]||'')) changedFields.push(labels[k]);
+    const oldVal=(k==='tankLabel') ? unloadEntryTankName(old) : old[k];
+    if(String(oldVal||'')!==String(updated[k]||'')) changedFields.push(labels[k]);
   });
 
   if(changedFields.length){
@@ -2510,7 +2771,7 @@ function renderUnloadHistory(){
     const e=o.e, i=o.idx;
     return '<div class="history-row history-row-clickable" onclick="showUnloadImage('+i+')" title="Tap to view as image">'+
       '<span class="history-tank">'+escapeHtml(e.vehicle||e.vendor||'—')+'</span>'+
-      '<span class="history-dip">'+escapeHtml(e.tankLabel||'')+'</span>'+
+      '<span class="history-dip">'+escapeHtml(unloadEntryTankName(e))+'</span>'+
       '<span class="history-vol">'+escapeHtml(e.totalLiters||'0.00')+' L</span>'+
       '<span class="history-time">'+escapeHtml(e.date||'')+'</span>'+
       '<button type="button" class="history-edit" onclick="event.stopPropagation();openEditUnload('+i+')" aria-label="Edit this record">✏️</button>'+
@@ -2533,7 +2794,7 @@ async function showUnloadImage(index){
   document.getElementById('rc_vehicle').innerText = e.vehicle || '-';
   document.getElementById('rc_driver').innerText = e.driver || '-';
   document.getElementById('rc_contact').innerText = e.contact || '-';
-  document.getElementById('rc_tank').innerText = e.tankLabel || '-';
+  document.getElementById('rc_tank').innerText = unloadEntryTankName(e) || '-';
   document.getElementById('rc_curDip').innerText = e.curDip? e.curDip+' mm':'-';
   document.getElementById('rc_curLtrs').innerText = e.curLtrs || '-';
   document.getElementById('rc_prvDip').innerText = e.prvDip? e.prvDip+' mm':'-';
@@ -2772,4 +3033,29 @@ async function shareUnloadImage(){
   });
   window.addEventListener('scroll',()=>{ if(activeInput) hide(); },true);
   window.addEventListener('resize',hide);
+})();
+
+
+/* ---------- One-time migration: tag old saved entries with a tank id so a later rename updates them too ---------- */
+(function migrateTankIds(){
+  function mig(key,labelField){
+    let list;
+    try{ list=JSON.parse(localStorage.getItem(key)); }catch(e){ return false; }
+    if(!Array.isArray(list)) return false;
+    let changed=false;
+    list.forEach(function(e){
+      if(e && !e.tankId){
+        const id=tankIdFromLabel(e[labelField]);
+        if(id){ e.tankId=id; changed=true; }
+      }
+    });
+    if(changed){ try{ localStorage.setItem(key,JSON.stringify(list)); }catch(e){} }
+    return changed;
+  }
+  const a=mig('fuelDipHistory','tank');
+  const b=mig('fuelTankerUnloadHistory','tankLabel');
+  if(a||b){
+    try{ renderHistory(); }catch(e){}
+    try{ renderUnloadHistory(); }catch(e){}
+  }
 })();

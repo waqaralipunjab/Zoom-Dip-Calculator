@@ -2786,3 +2786,78 @@ body.view-mobile .bottom-nav{
 .ac-sub{ display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
 
 
+
+
+/* =========================================================
+   Settings: Splash / Bottom Menu Style / Tank Names (v41)
+   ========================================================= */
+.splash-settings{ display:flex; flex-direction:column; gap:12px; width:100%; }
+.splash-image-row{ display:flex; align-items:center; gap:14px; }
+.splash-preview-img{
+  width:76px; height:76px; object-fit:contain; flex:0 0 auto;
+  border-radius:14px; border:1px solid var(--glass-border);
+  background:#faf3e2; padding:4px;
+}
+.splash-image-btns{ display:flex; flex-direction:column; gap:8px; flex:1; }
+.splash-image-btns .save-btn{ width:100%; }
+.splash-time-row{ display:flex; align-items:center; gap:12px; }
+.splash-time-row input[type="range"]{ flex:1; min-width:0; }
+.splash-time-row strong{ min-width:58px; text-align:right; font-variant-numeric:tabular-nums; }
+
+.nav-style-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; width:100%; }
+.nav-style-grid .scheme-select{ width:100%; }
+@media (max-width: 480px){ .nav-style-grid{ grid-template-columns:1fr; } }
+
+/* ----- Bottom menu customisation (driven by body[data-nav-*] set from Settings) ----- */
+.bottom-nav{ border-radius: var(--nav-bar-radius, 18px); }
+.nav-item{ border-radius: var(--nav-item-radius, 13px); }
+
+body[data-nav-corner="sharp"]{ --nav-bar-radius:0px;   --nav-item-radius:0px; }
+body[data-nav-corner="round"]{ --nav-bar-radius:18px;  --nav-item-radius:13px; }
+body[data-nav-corner="pill"]{  --nav-bar-radius:34px;  --nav-item-radius:999px; }
+
+/* position */
+body[data-nav-pos="top"]{ padding-top:96px; padding-bottom:32px; }
+body[data-nav-pos="top"] .bottom-nav{ top:12px; bottom:auto; }
+
+/* alignment: left / center / right shrink the bar to its content */
+body[data-nav-align="left"] .bottom-nav,
+body[data-nav-align="center"] .bottom-nav,
+body[data-nav-align="right"] .bottom-nav{
+  width:max-content; max-width:calc(100vw - 24px);
+  overflow-x:auto; scrollbar-width:none; justify-content:flex-start;
+}
+body[data-nav-align="left"] .bottom-nav::-webkit-scrollbar,
+body[data-nav-align="center"] .bottom-nav::-webkit-scrollbar,
+body[data-nav-align="right"] .bottom-nav::-webkit-scrollbar{ display:none; }
+body[data-nav-align="left"] .bottom-nav{ left:12px; right:auto; margin:0; }
+body[data-nav-align="center"] .bottom-nav{ left:50%; right:auto; margin:0; transform:translateX(-50%); }
+body[data-nav-align="right"] .bottom-nav{ left:auto; right:12px; margin:0; }
+body[data-nav-align="left"] .nav-item,
+body[data-nav-align="center"] .nav-item,
+body[data-nav-align="right"] .nav-item{ flex:0 0 auto; min-width:64px; padding-left:10px; padding-right:10px; }
+
+/* module name + size */
+body[data-nav-labels="hide"] .nav-label{ display:none; }
+body[data-nav-labels="hide"] .nav-item{ padding-top:12px; padding-bottom:12px; }
+body[data-nav-size="sm"] .nav-icon{ font-size:16px; }
+body[data-nav-size="sm"] .nav-label{ font-size:9px; }
+body[data-nav-size="lg"] .nav-icon{ font-size:22px; }
+body[data-nav-size="lg"] .nav-label{ font-size:12px; }
+
+/* module border style */
+body[data-nav-border="solid"] .nav-item,
+body[data-nav-border="dashed"] .nav-item,
+body[data-nav-border="double"] .nav-item{
+  border-width:1.5px; border-color:var(--glass-border);
+  border-color:color-mix(in srgb, currentColor 40%, transparent);
+}
+body[data-nav-border="solid"] .nav-item{ border-style:solid; }
+body[data-nav-border="dashed"] .nav-item{ border-style:dashed; }
+body[data-nav-border="double"] .nav-item{ border-style:double; border-width:3px; }
+body[data-nav-border="solid"] .bottom-nav,
+body[data-nav-border="dashed"] .bottom-nav,
+body[data-nav-border="double"] .bottom-nav{ gap:4px; }
+body[data-nav-border="solid"] .nav-item.is-active,
+body[data-nav-border="dashed"] .nav-item.is-active,
+body[data-nav-border="double"] .nav-item.is-active{ border-color:currentColor; }
