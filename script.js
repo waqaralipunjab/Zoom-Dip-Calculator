@@ -1612,6 +1612,16 @@ function showPanel(navId){
   document.querySelectorAll('.bottom-nav .nav-item[data-nav]').forEach(function(item){
     item.classList.toggle('is-active', item.dataset.nav===navId);
   });
+  // menu scroll ho to active module nazar mein le aao
+  try{
+    const nav=document.getElementById('bottomNav');
+    const act=nav && nav.querySelector('.nav-item.is-active');
+    if(nav && act && nav.scrollWidth>nav.clientWidth){
+      const l=act.offsetLeft, r=l+act.offsetWidth;
+      if(l<nav.scrollLeft) nav.scrollLeft=l-8;
+      else if(r>nav.scrollLeft+nav.clientWidth) nav.scrollLeft=r-nav.clientWidth+8;
+    }
+  }catch(e){}
   if(navId==='navReports'){
     applySiteDetails();
     renderHistory();

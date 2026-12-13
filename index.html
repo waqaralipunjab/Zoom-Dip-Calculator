@@ -1089,11 +1089,18 @@
           <option value="2">Shift 2</option>
         </select>
       </label>
-      <label class="field">
-        <span class="field-label">👤 Salesman <button type="button" class="staff-edit-link" onclick="event.preventDefault();openShiftStaff()">✏️ Edit Staff</button></span>
-        <select id="sc_salesman" class="scheme-select" onchange="saveShiftDraft()"></select>
-      </label>
     </div>
+
+    <!-- Shift Staff (shift select karte hi us shift ka saara staff tick) -->
+    <div class="shift-staff-head">
+      <span class="field-label">👥 Shift Staff <span id="sc_staffCount" class="staff-count"></span></span>
+      <span class="shift-staff-actions">
+        <button type="button" class="staff-edit-link" onclick="selectAllShiftStaff(true)">✔ All</button>
+        <button type="button" class="staff-edit-link" onclick="selectAllShiftStaff(false)">✕ None</button>
+        <button type="button" class="staff-edit-link" onclick="openShiftStaff()">✏️ Edit Staff</button>
+      </span>
+    </div>
+    <div id="sc_staffBox" class="shift-staff-box"></div>
 
     <!-- Tank Dips -->
     <div class="unload-divider"><span>📏 Tank Dips (mm → Ltrs auto)</span></div>

@@ -36,7 +36,7 @@ const SHIFT_TANKS=[
 ];
 
 const SHIFT_METERS=[
-  {id:'du',   name:'DIESEL ULTRA', units:[1,2],     color:'green'},
+  {id:'du',   name:'HSD',          units:[1,2],     color:'green'},
   {id:'sp',   name:'SUPER PLUS',   units:[3,4,5,6], color:'blue'},
   {id:'hobcM',name:'HOBC',         units:[7,8],     color:'yellow'}
 ];
@@ -95,12 +95,15 @@ function buildShiftForm(){
   const mg=document.getElementById('sc_meterGroups');
   if(mg && !mg.dataset.built){
     mg.innerHTML=SHIFT_METERS.map(function(g){
+      const cols='grid-template-columns:var(--mlab,78px) repeat('+g.units.length+',minmax(0,1fr));';
       return '<div class="shift-card shift-meter shift-c-'+g.color+'">'+
         '<div class="shift-card-head">'+shiftEsc(g.name)+'_Meter Readings</div>'+
-        '<div class="shift-meter-grid">'+
+        '<div class="shift-mtable shift-mt-'+g.units.length+'" style="'+cols+'">'+
+          '<div class="shift-mlabel">Unit No#</div>'+
+          g.units.map(function(u){ return '<div class="shift-munit">'+u+'</div>'; }).join('')+
+          '<div class="shift-mlabel">Reading</div>'+
           g.units.map(function(u){
-            return '<label class="shift-meter-cell"><span>Unit # '+u+'</span>'+
-              '<input id="sc_mtr_'+u+'" class="shift-num" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="Reading" data-kind="meter"></label>';
+            return '<div class="shift-mcell"><input id="sc_mtr_'+u+'" class="shift-num shift-mnum" inputmode="numeric" enterkeyhint="next" autocomplete="off" aria-label="Unit '+u+' reading" data-kind="meter"></div>';
           }).join('')+
         '</div></div>';
     }).join('');
@@ -117,7 +120,12 @@ function wireShiftInputs(){
   shiftInputsOrdered().forEach(function(inp){
     if(inp.dataset.wired) return;
     inp.dataset.wired='1';
-    inp.addEventListener('focus',function(){ setTimeout(function(){ try{ inp.select(); }catch(e){} },0); });
+    inp.addEventListener('focus',function(){
+      const v0=inp.value;
+      try{ inp.select(); }catch(e){}
+      // mobile browsers ke liye dobara — sirf tab jab user ne abhi type na kiya ho
+      setTimeout(function(){ if(document.activeElement===inp && inp.value===v0){ try{ inp.select(); }catch(e){} } },0);
+    });
     inp.addEventListener('input',function(){
       const isDip=inp.dataset.kind==='dip';
       let v=inp.value.replace(isDip?/[^0-9.]/g:/[^0-9]/g,'');
@@ -155,20 +163,49 @@ function onShiftDateChange(){
   document.getElementById('sc_day').textContent=shiftDayName(iso)||'—';
   saveShiftDraft();
 }
-function fillSalesmen(shift,selected){
-  const sel=document.getElementById('sc_salesman');
-  if(!sel) return;
+/* Staff chips: shift select karte hi us shift ka saara staff tick ho jata hai.
+   Doosri shift ka staff bhi neeche dikhta hai — zaroorat ho to tick karein. */
+function getCheckedStaff(){
+  return Array.prototype.slice.call(document.querySelectorAll('#sc_staffBox input[type=checkbox]:checked'))
+    .map(function(i){ return i.value; });
+}
+function renderStaffChips(shift,checked){
+  const box=document.getElementById('sc_staffBox');
+  if(!box) return;
   const staff=getShiftStaff();
   const mine=(staff[shift]||[]).filter(Boolean);
   const lower=mine.map(function(n){return n.toLowerCase();});
-  const others=getAllStaff().filter(function(n){ return lower.indexOf(n.toLowerCase())<0; });
-  let html='<option value="">— Select —</option>';
-  if(mine.length) html+='<optgroup label="Shift '+shift+' Staff">'+mine.map(function(n){ return '<option value="'+shiftEsc(n)+'">'+shiftEsc(n)+'</option>'; }).join('')+'</optgroup>';
-  if(others.length) html+='<optgroup label="Other Staff">'+others.map(function(n){ return '<option value="'+shiftEsc(n)+'">'+shiftEsc(n)+'</option>'; }).join('')+'</optgroup>';
-  // keep an old saved name visible even if it was renamed/removed later
-  if(selected && getAllStaff().indexOf(selected)<0) html+='<option value="'+shiftEsc(selected)+'">'+shiftEsc(selected)+'</option>';
-  sel.innerHTML=html;
-  if(selected) sel.value=selected;
+  let others=getAllStaff().filter(function(n){ return lower.indexOf(n.toLowerCase())<0; });
+  // purani report ka koi naam jo ab list mein nahi
+  (checked||[]).forEach(function(n){
+    if(n && mine.indexOf(n)<0 && others.indexOf(n)<0) others.push(n);
+  });
+  const chk=(checked||[]).map(function(n){return n.toLowerCase();});
+  function chip(n){
+    const on=chk.indexOf(n.toLowerCase())>=0;
+    return '<label class="staff-chip'+(on?' is-on':'')+'"><input type="checkbox" value="'+shiftEsc(n)+'"'+(on?' checked':'')+
+      ' onchange="this.parentNode.classList.toggle(\'is-on\',this.checked);onStaffChipChange()"><span>'+shiftEsc(n)+'</span></label>';
+  }
+  box.innerHTML=
+    '<div class="staff-chip-group"><div class="staff-chip-title">Shift '+shift+' Staff</div><div class="staff-chip-wrap">'+(mine.map(chip).join('')||'<span class="staff-chip-empty">Koi staff nahi</span>')+'</div></div>'+
+    (others.length?'<div class="staff-chip-group"><div class="staff-chip-title">Other Staff</div><div class="staff-chip-wrap">'+others.map(chip).join('')+'</div></div>':'');
+  updateStaffCount();
+}
+function updateStaffCount(){
+  const el=document.getElementById('sc_staffCount');
+  if(el){ const n=getCheckedStaff().length; el.textContent=n?('('+n+' selected)'):''; }
+}
+function onStaffChipChange(){ updateStaffCount(); saveShiftDraft(); }
+function selectAllShiftStaff(on){
+  document.querySelectorAll('#sc_staffBox input[type=checkbox]').forEach(function(i){
+    i.checked=on; i.parentNode.classList.toggle('is-on',on);
+  });
+  onStaffChipChange();
+}
+// backward-compatible name used elsewhere
+function fillSalesmen(shift,selected){
+  const list=Array.isArray(selected)?selected:(selected?[selected]:(getShiftStaff()[shift]||[]));
+  renderStaffChips(shift,list);
 }
 
 /* ---------- Shift Staff editor (rename / add / remove) ---------- */
@@ -223,8 +260,7 @@ function saveShiftStaff(){
     return;
   }
   try{ localStorage.setItem(SHIFT_STAFF_KEY,JSON.stringify(clean)); }catch(e){}
-  const cur=document.getElementById('sc_salesman').value;
-  fillSalesmen(document.getElementById('sc_shift').value,cur);
+  renderStaffChips(document.getElementById('sc_shift').value,getCheckedStaff());
   saveShiftDraft();
   closeShiftStaff();
   alert('Staff names save ho gaye.');
@@ -237,8 +273,8 @@ function resetShiftStaff(){
 
 function onShiftChange(){
   const shift=document.getElementById('sc_shift').value;
-  const cur=document.getElementById('sc_salesman').value;
-  fillSalesmen(shift,cur);
+  // naya shift => us shift ka saara staff auto-select
+  renderStaffChips(shift,(getShiftStaff()[shift]||[]).slice());
   saveShiftDraft();
 }
 
@@ -281,7 +317,8 @@ function gatherShiftData(){
     date:shiftDateDisplay(iso),
     day:shiftDayName(iso),
     shift:document.getElementById('sc_shift').value,
-    salesman:document.getElementById('sc_salesman').value,
+    staff:getCheckedStaff(),
+    salesman:getCheckedStaff().join(', '),
     tanks:tanks,
     meters:meters,
     totalStock:Math.round(total*10)/10
@@ -292,7 +329,10 @@ function fillShiftForm(d){
   document.getElementById('sc_date').value=d.dateIso||shiftTodayIso();
   document.getElementById('sc_day').textContent=shiftDayName(document.getElementById('sc_date').value)||'—';
   document.getElementById('sc_shift').value=d.shift||'1';
-  fillSalesmen(document.getElementById('sc_shift').value,d.salesman||'');
+  const sh=document.getElementById('sc_shift').value;
+  let st=Array.isArray(d.staff)?d.staff:(d.salesman?String(d.salesman).split(/\s*,\s*/).filter(Boolean):null);
+  if(!st) st=(getShiftStaff()[sh]||[]).slice();
+  renderStaffChips(sh,st);
   SHIFT_TANKS.forEach(function(t){
     const found=(d.tanks||[]).filter(function(x){ return x.id===t.id; })[0];
     document.getElementById('sc_dip_'+t.id).value=found?(found.dip||''):'';
@@ -342,7 +382,7 @@ function cancelShiftEdit(){
 function saveShiftReport(){
   calcShift();
   const d=gatherShiftData();
-  if(!d.salesman){ alert('Pehle Salesman select karein.'); document.getElementById('sc_salesman').focus(); return; }
+  if(!d.staff.length){ alert('Kam az kam ek staff member select karein.'); return; }
   const hasData=d.tanks.some(function(t){ return t.dip!==''; }) || Object.keys(d.meters).some(function(k){ return d.meters[k]!==''; });
   if(!hasData){ alert('Koi dip ya meter reading enter nahi ki gayi.'); return; }
   const bad=d.tanks.filter(function(t){ return t.dip!=='' && t.ltrs===''; });
@@ -479,7 +519,7 @@ function buildShiftCanvas(d){
 
   // height estimate
   let H=PAD+30+(site.address?22:0)+40+20;     // names + title
-  H+=2*rowH+20;                                 // date/day + shift/salesman
+  H+=3*rowH+20;                                 // date/day + shift + staff
   H+=headH+rowH+SHIFT_TANKS.length*rowH+rowH+24; // tanks table + total
   SHIFT_METERS.forEach(function(g){ H+=headH+rowH*2+14; });
   H+=60+(d.editedAt?18:0);
@@ -521,9 +561,16 @@ function buildShiftCanvas(d){
   cell(PAD+half+lw,y,half-lw,rowH,null,d.day||'-','700 15px '+F);
   y+=rowH;
   cell(PAD,y,lw,rowH,'#f1f5f9','SHIFT','700 14px '+F);
-  cell(PAD+lw,y,half-lw,rowH,null,'Shift '+(d.shift||'-'),'700 15px '+F);
-  cell(PAD+half,y,lw,rowH,'#f1f5f9','SALESMAN','700 13px '+F);
-  cell(PAD+half+lw,y,half-lw,rowH,null,d.salesman||'-','700 15px '+F);
+  cell(PAD+lw,y,W-PAD*2-lw,rowH,null,'Shift '+(d.shift||'-'),'800 15px '+F);
+  y+=rowH;
+  cell(PAD,y,lw,rowH,'#f1f5f9','STAFF','700 14px '+F);
+  (function(){
+    const names=(Array.isArray(d.staff)&&d.staff.length)?d.staff.join(', '):(d.salesman||'-');
+    const maxW=W-PAD*2-lw-20; let fs=15;
+    x.font='700 '+fs+'px '+F;
+    while(x.measureText(names).width>maxW && fs>10){ fs--; x.font='700 '+fs+'px '+F; }
+    cell(PAD+lw,y,W-PAD*2-lw,rowH,null,names,'700 '+fs+'px '+F);
+  })();
   y+=rowH+20;
 
   // Tank dips table

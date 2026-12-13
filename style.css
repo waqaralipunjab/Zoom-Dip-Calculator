@@ -2977,3 +2977,66 @@ body.dark-theme .shift-num{ background: rgba(255,255,255,.06); color: var(--text
 .module-check-name{ flex: 1; font-weight: 600; font-size: 13.5px; color: var(--text); }
 .module-check-state{ font-size: 11px; font-weight: 800; color: var(--text-muted); }
 .module-check.is-on .module-check-state{ color: var(--success-dark); }
+
+/* ---------- Shift staff chips ---------- */
+.shift-staff-head{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:16px 0 8px; }
+.shift-staff-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+.shift-staff-actions .staff-edit-link{ margin-left:0; }
+.staff-count{ color: var(--success-dark); font-weight:700; }
+.shift-staff-box{ display:flex; flex-direction:column; gap:10px; }
+.staff-chip-title{ font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px; }
+.staff-chip-wrap{ display:flex; flex-wrap:wrap; gap:8px; }
+.staff-chip{
+  display:inline-flex; align-items:center; gap:7px; cursor:pointer; user-select:none;
+  padding:8px 13px; border-radius:999px; border:1.5px solid var(--border);
+  background:var(--glass); font-weight:600; font-size:14px; color:var(--text-muted);
+  transition: all .15s ease;
+}
+.staff-chip input{ width:17px; height:17px; margin:0; accent-color: var(--success-dark); }
+.staff-chip.is-on{ border-color: var(--success-dark); background: rgba(34,197,94,.12); color: var(--text); }
+.staff-chip-empty{ font-size:13px; color:var(--text-muted); }
+
+/* ---------- Meter readings: ek product = ek line (reference sheet jaisa) ---------- */
+.shift-mtable{ display:grid; border-top:1px solid var(--glass-border); }
+.shift-mtable > div{
+  border-right:1px solid var(--glass-border); border-bottom:1px solid var(--glass-border);
+  display:flex; align-items:center; justify-content:center; min-height:40px; padding:5px;
+}
+.shift-mtable > div:nth-child(n){ }
+.shift-mlabel{ font-weight:800; font-size:12.5px; color:var(--text); justify-content:flex-start !important; padding-left:10px !important; background:rgba(15,23,42,.03); }
+.shift-munit{ font-weight:800; font-size:15px; color:var(--text); background:rgba(15,23,42,.03); }
+.shift-mcell{ padding:4px !important; }
+.shift-mnum{ text-align:center; font-size:15px; padding:8px 4px; min-width:0; }
+.shift-meter .shift-mtable > div:last-child{ border-bottom:none; }
+@media (max-width: 420px){
+  .shift-mnum{ font-size:13.5px; padding:8px 2px; }
+  .shift-mlabel{ font-size:11.5px; padding-left:6px !important; }
+}
+body.dark-theme .shift-mlabel, body.dark-theme .shift-munit{ background: rgba(255,255,255,.04); }
+
+/* ---------- Bottom menu: swipe left/right jab modules zyada hon ---------- */
+.bottom-nav{
+  overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  touch-action: pan-x; overscroll-behavior-x: contain;
+  justify-content:flex-start;
+  scroll-snap-type: x proximity;
+}
+.bottom-nav::-webkit-scrollbar{ display:none; }
+.nav-item{ flex:1 0 auto; min-width:58px; scroll-snap-align: start; }
+.nav-item:active{ transform:none; }
+.shift-mnum{ font-family: var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+@media (max-width: 420px){
+  .shift-mtable{ --mlab: 58px; }
+  .shift-mtable > div{ padding: 3px; }
+  .shift-mcell{ padding: 3px 2px !important; }
+  .shift-mnum{ font-size: 13px; padding: 8px 1px; border-radius: 8px; }
+  .shift-mlabel{ font-size: 10.5px; padding-left: 5px !important; }
+}
+@media (max-width: 420px){
+  .shift-mtable.shift-mt-4{ --mlab: 46px; }
+  .shift-mt-4 .shift-mlabel{ font-size: 9.5px; padding-left: 3px !important; }
+  .shift-mt-4 .shift-mcell{ padding: 3px 1px !important; }
+  .shift-mt-4 .shift-mnum{ font-size: 12px; padding: 8px 0; letter-spacing: -.02em; }
+  .shift-meter{ margin-left: -4px; margin-right: -4px; }
+}
