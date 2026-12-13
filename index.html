@@ -225,12 +225,12 @@
 
     <div class="modal-row modal-row-stack">
       <div>
-        <div class="modal-row-title">🧩 Modules On / Off</div>
-        <div class="modal-row-sub">Tick wale modules menu mein dikhenge, baqi chup jayenge. Data delete nahi hota — module dobara ON karne par sab wapis dikhega.</div>
+        <div class="modal-row-title">🧩 Modules On / Off &amp; Position</div>
+        <div class="modal-row-sub">Tick wale modules menu mein dikhenge, baqi chup jayenge (data delete nahi hota). ▲ ▼ se module ki position badlein — no. 1 wala module app khulte hi open hoga.</div>
       </div>
       <div class="module-check-list" id="moduleCheckList"></div>
       <div id="moduleMsg" class="pin-setup-msg"></div>
-      <button type="button" class="save-btn save-btn-secondary" onclick="resetModules()">↺ Sab Modules ON</button>
+      <button type="button" class="save-btn save-btn-secondary" onclick="resetModules()">↺ Default (Sab ON + Asal Tarteeb)</button>
     </div>
 
     <div class="modal-row modal-row-stack">
@@ -337,6 +337,21 @@
           <span class="entry-count-label">Unload<br>(max 1000)</span>
         </div>
       </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🔄 Settings Share (doosre devices par)</div>
+        <div class="modal-row-sub">Is device ki settings (site name, tank names, staff, modules, menu style, theme, products waghera) doosre mobile/PC par lagayein. Data/history aur PIN shamil nahi hote.</div>
+      </div>
+      <div class="backup-restore-grid">
+        <button type="button" class="save-btn" onclick="exportSettingsFile()">📤 Share Settings File</button>
+        <button type="button" class="save-btn save-btn-secondary" onclick="triggerImportSettings()">📥 Import Settings</button>
+        <button type="button" class="save-btn save-btn-secondary" onclick="copySettingsCode()">📋 Copy Code</button>
+        <button type="button" class="save-btn save-btn-secondary" onclick="pasteSettingsCode()">📝 Paste Code</button>
+      </div>
+      <input type="file" id="importSettingsInput" accept=".json,application/json" style="display:none;" onchange="importSettingsFile(this)">
+      <div id="settingsShareMsg" class="pin-setup-msg"></div>
     </div>
 
     <div class="modal-row modal-row-stack">
@@ -1104,8 +1119,7 @@
 
     <!-- Tank Dips -->
     <div class="unload-divider"><span>📏 Tank Dips (mm → Ltrs auto)</span></div>
-    <div class="shift-tank-grid" id="sc_tankGrid"></div>
-    <div class="shift-total-row"><span>Total Tank Stock</span><strong id="sc_totalStock">0.0 L</strong></div>
+    <div id="sc_tankGrid"></div>
 
     <!-- Meter Readings -->
     <div class="unload-divider"><span>⛽ Meter Readings</span></div>

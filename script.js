@@ -2957,11 +2957,12 @@ async function shareUnloadImage(){
   document.querySelectorAll('[data-app-updated]').forEach(el=>{ el.textContent=txt; });
 })();
 
-/* ================= Modules On / Off (Settings checklist) ================= */
+/* ================= Modules On / Off + Position (Settings) ================= */
 const MODULES_KEY='fuelDipModulesHidden';
+const MODULES_ORDER_KEY='fuelDipModulesOrder';
 const MODULE_LIST=[
   {nav:'navHome',    icon:'🏠', name:'Home'},
-  {nav:'navTanks',   icon:'🛢', name:'Tanks (Dip Calculator)'},
+  {nav:'navTanks',   icon:'🛢', name:'Tanks'},
   {nav:'navReports', icon:'📊', name:'Reports'},
   {nav:'navChart',   icon:'📋', name:'Dip Chart'},
   {nav:'navStock',   icon:'📦', name:'Stock'},
@@ -2974,41 +2975,83 @@ const MODULE_REPORT_TABS={ navTanks:'reading', navStock:'stock', navUnload:'unlo
 function getHiddenModules(){
   try{ const a=JSON.parse(localStorage.getItem(MODULES_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
 }
+function getModuleOrder(){
+  const all=MODULE_LIST.map(function(m){ return m.nav; });
+  let saved=[];
+  try{ saved=JSON.parse(localStorage.getItem(MODULES_ORDER_KEY)||'[]'); }catch(e){}
+  if(!Array.isArray(saved)) saved=[];
+  const out=saved.filter(function(n){ return all.indexOf(n)>=0; });
+  all.forEach(function(n){ if(out.indexOf(n)<0) out.push(n); }); // naye modules aakhir mein
+  return out;
+}
+function moduleInfo(nav){ return MODULE_LIST.filter(function(m){ return m.nav===nav; })[0]; }
+
 function applyModules(){
   const hidden=getHiddenModules();
+  const nav=document.getElementById('bottomNav');
+  // position: module buttons ko order ke mutabiq lagao, Settings hamesha aakhir mein
+  if(nav){
+    const settingsBtn=nav.querySelector('.nav-item-btn');
+    getModuleOrder().forEach(function(n){
+      const btn=nav.querySelector('.nav-item[data-nav="'+n+'"]');
+      if(btn) nav.insertBefore(btn, settingsBtn||null);
+    });
+  }
   document.querySelectorAll('.bottom-nav .nav-item[data-nav]').forEach(function(b){
     b.style.display = hidden.indexOf(b.dataset.nav)>=0 ? 'none' : '';
   });
   // Reports tabs
   let firstTab=null, activeHidden=false;
-  Object.keys(MODULE_REPORT_TABS).forEach(function(nav){
-    const btn=document.querySelector('#reportsTabToggle .mode-btn[data-rtab="'+MODULE_REPORT_TABS[nav]+'"]');
+  Object.keys(MODULE_REPORT_TABS).forEach(function(n){
+    const btn=document.querySelector('#reportsTabToggle .mode-btn[data-rtab="'+MODULE_REPORT_TABS[n]+'"]');
     if(!btn) return;
-    const off=hidden.indexOf(nav)>=0;
+    const off=hidden.indexOf(n)>=0;
     btn.style.display=off?'none':'';
     if(off && btn.classList.contains('is-active')) activeHidden=true;
-    if(!off && !firstTab) firstTab=MODULE_REPORT_TABS[nav];
+    if(!off && !firstTab) firstTab=MODULE_REPORT_TABS[n];
   });
   if(activeHidden && firstTab) setReportsTab(firstTab);
-  // agar abhi khula module band ho gaya to pehla ON module kholo
+  return hidden;
+}
+// App khulte waqt: pehla ON module (order ke mutabiq) open ho
+function openFirstModule(){
+  const hidden=getHiddenModules();
+  const first=getModuleOrder().filter(function(n){ return hidden.indexOf(n)<0; })[0];
+  if(first) showPanel(first);
+}
+function ensureActiveVisible(){
+  const hidden=getHiddenModules();
   const active=document.querySelector('.bottom-nav .nav-item.is-active[data-nav]');
-  if(active && hidden.indexOf(active.dataset.nav)>=0){
-    const first=MODULE_LIST.filter(function(m){ return hidden.indexOf(m.nav)<0; })[0];
-    if(first) showPanel(first.nav);
-  }
+  if(!active || hidden.indexOf(active.dataset.nav)>=0) openFirstModule();
 }
 function renderModuleSettings(){
   const box=document.getElementById('moduleCheckList');
   if(!box) return;
   const hidden=getHiddenModules();
-  box.innerHTML=MODULE_LIST.map(function(m){
-    const on=hidden.indexOf(m.nav)<0;
-    return '<label class="module-check'+(on?' is-on':'')+'">'+
-      '<input type="checkbox" '+(on?'checked':'')+' onchange="onModuleToggle(\''+m.nav+'\',this.checked,this)">'+
+  const order=getModuleOrder();
+  box.innerHTML=order.map(function(n,i){
+    const m=moduleInfo(n); if(!m) return '';
+    const on=hidden.indexOf(n)<0;
+    return '<div class="module-check'+(on?' is-on':'')+'">'+
+      '<span class="module-pos">'+(i+1)+'</span>'+
+      '<label class="module-check-main"><input type="checkbox" '+(on?'checked':'')+' onchange="onModuleToggle(\''+n+'\',this.checked,this)">'+
       '<span class="module-check-icon">'+m.icon+'</span><span class="module-check-name">'+m.name+'</span>'+
-      '<span class="module-check-state">'+(on?'ON':'OFF')+'</span></label>';
+      '<span class="module-check-state">'+(on?'ON':'OFF')+'</span></label>'+
+      '<span class="module-move">'+
+        '<button type="button" class="module-move-btn" '+(i===0?'disabled':'')+' onclick="moveModule(\''+n+'\',-1)" aria-label="Upar / pehle">▲</button>'+
+        '<button type="button" class="module-move-btn" '+(i===order.length-1?'disabled':'')+' onclick="moveModule(\''+n+'\',1)" aria-label="Neeche / baad mein">▼</button>'+
+      '</span></div>';
   }).join('');
   const msg=document.getElementById('moduleMsg'); if(msg) msg.textContent='';
+}
+function moveModule(nav,dir){
+  const order=getModuleOrder();
+  const i=order.indexOf(nav), j=i+dir;
+  if(i<0 || j<0 || j>=order.length) return;
+  order[i]=order[j]; order[j]=nav;
+  try{ localStorage.setItem(MODULES_ORDER_KEY,JSON.stringify(order)); }catch(e){}
+  applyModules();
+  renderModuleSettings();
 }
 function onModuleToggle(nav,on,el){
   let hidden=getHiddenModules().filter(function(n){ return n!==nav; });
@@ -3022,14 +3065,94 @@ function onModuleToggle(nav,on,el){
   }
   try{ localStorage.setItem(MODULES_KEY,JSON.stringify(hidden)); }catch(e){}
   applyModules();
+  ensureActiveVisible();
   renderModuleSettings();
 }
 function resetModules(){
-  try{ localStorage.removeItem(MODULES_KEY); }catch(e){}
+  try{ localStorage.removeItem(MODULES_KEY); localStorage.removeItem(MODULES_ORDER_KEY); }catch(e){}
   applyModules();
   renderModuleSettings();
 }
 applyModules();
+openFirstModule();
+
+/* ================= Settings Share — ek device ki settings doosre device par ================= */
+// Sirf settings (data/history aur PIN shamil NAHI)
+const SHARE_SETTING_KEYS=[
+  'fuelDipSiteName','fuelDipSiteAddress','fuelDipTankNames',
+  'fuelDipDateFormat','fuelDipTimeFormat','fuelDipLanguage','fuelDipColorScheme','fuelDipViewMode',
+  'fuelDipNavStyle','fuelDipModulesHidden','fuelDipModulesOrder',
+  'fuelDipSplashSeconds','fuelDipSplashImage',
+  'fuelShiftStaff','stockProductList'
+];
+const SETTINGS_CODE_PREFIX='AMPSET1:';
+
+function collectSettings(includeImage){
+  const out={};
+  SHARE_SETTING_KEYS.forEach(function(k){
+    if(!includeImage && k==='fuelDipSplashImage') return;
+    try{ const v=localStorage.getItem(k); if(v!==null) out[k]=v; }catch(e){}
+  });
+  return out;
+}
+function setSettingsShareMsg(t,cls){
+  const el=document.getElementById('settingsShareMsg');
+  if(el){ el.className='pin-setup-msg'+(cls?' '+cls:''); el.textContent=t||''; }
+}
+function exportSettingsFile(){
+  const payload={ app:'Fuel Dip Calculator', type:'settings', version:(typeof APP_VERSION!=='undefined'?APP_VERSION:''), exportedAt:new Date().toISOString(), settings:collectSettings(true) };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const stamp=formatDateDMY(new Date()).replace(/-/g,'');
+  shareOrDownloadBlob(blob,'fuel-dip-settings-'+stamp+'.json','application/json');
+  setSettingsShareMsg('Settings file ban gayi — doosre device par "Import Settings" se kholein.','ok');
+}
+function copySettingsCode(){
+  const json=JSON.stringify(collectSettings(false));
+  const code=SETTINGS_CODE_PREFIX+btoa(unescape(encodeURIComponent(json)));
+  const done=function(){ setSettingsShareMsg('Settings code copy ho gaya — WhatsApp par bhej kar doosre device par "Paste Code" karein. (Splash image code mein shamil nahi, us ke liye file use karein.)','ok'); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done,function(){ fallbackCopy(code,done); });
+  }else fallbackCopy(code,done);
+}
+function applyImportedSettings(obj,sourceText){
+  if(!obj || typeof obj!=='object'){ setSettingsShareMsg('Ye sahi settings file/code nahi hai.','err'); return; }
+  const keys=Object.keys(obj).filter(function(k){ return SHARE_SETTING_KEYS.indexOf(k)>=0; });
+  if(!keys.length){ setSettingsShareMsg('Is file/code mein koi settings nahi mili.','err'); return; }
+  if(!confirm(sourceText+' se '+keys.length+' settings mili hain.\n\nIs device ki settings in se badal jayengi (aap ka data/history safe rahega). Continue?')) return;
+  try{
+    keys.forEach(function(k){ localStorage.setItem(k,String(obj[k])); });
+    alert('Settings apply ho gayi! App reload ho raha hai.');
+    location.reload();
+  }catch(e){ setSettingsShareMsg('Settings save karte waqt masla hua (storage full?).','err'); }
+}
+function triggerImportSettings(){
+  const inp=document.getElementById('importSettingsInput');
+  if(inp){ inp.value=''; inp.click(); }
+}
+function importSettingsFile(input){
+  const file=input.files && input.files[0];
+  if(!file) return;
+  const r=new FileReader();
+  r.onload=function(e){
+    let parsed=null;
+    try{ parsed=JSON.parse(e.target.result); }catch(err){}
+    if(parsed && parsed.settings) applyImportedSettings(parsed.settings,'File');
+    else if(parsed && parsed.data && parsed.app) applyImportedSettings(parsed.data,'Backup file'); // full backup se sirf settings
+    else setSettingsShareMsg('Ye sahi settings file nahi hai.','err');
+    input.value='';
+  };
+  r.readAsText(file);
+}
+function pasteSettingsCode(){
+  const raw=prompt('Settings code yahan paste karein:');
+  if(!raw) return;
+  const t=raw.trim();
+  if(t.indexOf(SETTINGS_CODE_PREFIX)!==0){ setSettingsShareMsg('Ye sahi settings code nahi hai.','err'); return; }
+  try{
+    const obj=JSON.parse(decodeURIComponent(escape(atob(t.slice(SETTINGS_CODE_PREFIX.length)))));
+    applyImportedSettings(obj,'Code');
+  }catch(e){ setSettingsShareMsg('Code poora copy nahi hua ya kharab hai — dobara copy karein.','err'); }
+}
 
 /* ================= Unloading: auto-suggest from saved history ================= */
 (function initUnloadAutocomplete(){

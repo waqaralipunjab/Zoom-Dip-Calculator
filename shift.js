@@ -82,14 +82,19 @@ function shiftEsc(t){ return (typeof escapeHtml==='function')?escapeHtml(String(
 function buildShiftForm(){
   const tg=document.getElementById('sc_tankGrid');
   if(tg && !tg.dataset.built){
-    tg.innerHTML=SHIFT_TANKS.map(function(t){
-      return '<div class="shift-card shift-c-'+t.color+'">'+
-        '<div class="shift-card-head">'+shiftEsc(t.name)+'_'+t.cap+'</div>'+
-        '<div class="shift-kv"><span>Dips mm</span>'+
-          '<input id="sc_dip_'+t.id+'" class="shift-num" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" data-kind="dip" data-tank="'+t.id+'"></div>'+
-        '<div class="shift-kv"><span>Ltrs</span><strong id="sc_ltr_'+t.id+'" class="shift-ltr">—</strong></div>'+
-      '</div>';
-    }).join('');
+    // Table jaisi layout: har tank ki ek line — Tank | Dips mm | Ltrs
+    tg.innerHTML='<div class="shift-card shift-dtable-card">'+
+      '<div class="shift-card-head shift-dtable-title">TANK DIPS</div>'+
+      '<div class="shift-dtable">'+
+        '<div class="shift-dh">Tank</div><div class="shift-dh">Dips mm</div><div class="shift-dh">Ltrs</div>'+
+        SHIFT_TANKS.map(function(t){
+          return '<div class="shift-dname shift-c-'+t.color+'"><span><span class="nw">'+shiftEsc(t.name)+'</span><wbr><span class="nw">_'+t.cap+'</span></span></div>'+
+            '<div class="shift-dcell"><input id="sc_dip_'+t.id+'" class="shift-num shift-dnum" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="mm" aria-label="'+shiftEsc(t.name)+' dip" data-kind="dip" data-tank="'+t.id+'"></div>'+
+            '<div class="shift-dltr"><strong id="sc_ltr_'+t.id+'" class="shift-ltr">—</strong></div>';
+        }).join('')+
+        '<div class="shift-dtotal-label">TOTAL STOCK</div>'+
+        '<div class="shift-dtotal"><strong id="sc_totalStock">0.0 L</strong></div>'+
+      '</div></div>';
     tg.dataset.built='1';
   }
   const mg=document.getElementById('sc_meterGroups');
