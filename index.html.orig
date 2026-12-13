@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Al Mukhtar Petroleum — Fuel Dip Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FFC72C">
+<link rel="icon" href="icon-192.png" id="faviconLink">
+<link rel="apple-touch-icon" href="icon-192.png" id="appleIconLink">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    });
+  }
+</script>
+</head>
+<body>
+
+<div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+<div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+
+<!-- ===== BISMILLAH SPLASH SCREEN ===== -->
+<div id="splashScreen" class="splash-overlay">
+  <div class="splash-inner">
+    <img id="splashImg" src="bismillah.jpg" alt="Splash" class="splash-img">
+    <div class="splash-brand">Al Mukhtar Petroleum</div>
+    <div class="splash-tagline">Fuel Dip Calculator</div>
+    <div class="splash-loading">
+      <span class="splash-loading-text">Loading</span>
+      <span class="splash-dot">.</span><span class="splash-dot">.</span><span class="splash-dot">.</span>
+    </div>
+  </div>
+
+  <div class="splash-dev">
+    <div class="splash-dev-brand">◆ Digital Solutions</div>
+    <div class="splash-dev-address">By Pass Road, Rahim Yar Khan</div>
+    <div class="splash-dev-contact">
+      <span>✉️ Digitalsolution.ryk@gmail.com</span>
+      <span>📱 +92-300-9630013</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PIN LOCK SCREEN ===== -->
+<div id="lockScreen" class="lock-overlay" style="display:none;">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+    <h2 data-i18n="lock.title">Enter PIN</h2>
+    <p class="lock-sub" data-i18n="lock.sub">This app is protected. Enter PIN to continue.</p>
+    <input id="lockInput" class="lock-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <div id="lockError" class="lock-error"></div>
+    <button type="button" class="cta-btn" onclick="attemptUnlock()" data-i18n="lock.unlock">Unlock</button>
+  </div>
+</div>
+
+<!-- ===== SETTINGS MODAL ===== -->
+<div id="settingsModal" class="modal-overlay" style="display:none;" onclick="closeSettingsOnBg(event)">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 data-i18n="settings.title">⚙️ App Settings</h2>
+      <button type="button" class="modal-close" onclick="closeSettings()">✕</button>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title" data-i18n="settings.colorScheme">🎨 Color Scheme</div>
+        <div class="modal-row-sub">Tap a theme to preview &amp; apply it instantly</div>
+      </div>
+      <div class="theme-preview-grid theme-preview-grid-4" id="themePreviewGrid">
+        <button type="button" class="theme-preview-card" data-scheme="shell" onclick="onSchemeChange('shell')">
+          <span class="theme-preview-swatch theme-preview-shell">
+            <span class="theme-preview-check">✓</span>
+          </span>
+          <span class="theme-preview-name">🐚 Shell</span>
+        </button>
+        <button type="button" class="theme-preview-card" data-scheme="classic" onclick="onSchemeChange('classic')">
+          <span class="theme-preview-swatch theme-preview-classic">
+            <span class="theme-preview-check">✓</span>
+          </span>
+          <span class="theme-preview-name">🔵 Classic Blue</span>
+        </button>
+        <button type="button" class="theme-preview-card" data-scheme="v1" onclick="onSchemeChange('v1')">
+          <span class="theme-preview-swatch theme-preview-v1">
+            <span class="theme-preview-check">✓</span>
+          </span>
+          <span class="theme-preview-name">🌑 Premium Dark</span>
+        </button>
+        <button type="button" class="theme-preview-card" data-scheme="win11" onclick="onSchemeChange('win11')">
+          <span class="theme-preview-swatch theme-preview-win11">
+            <span class="theme-preview-check">✓</span>
+          </span>
+          <span class="theme-preview-name">🪟 Windows 11</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title" data-i18n="settings.viewMode">📐 View Settings</div>
+        <div class="modal-row-sub">Choose how the app layout is displayed</div>
+      </div>
+      <div class="view-toggle-grid" id="viewToggleGrid">
+        <button type="button" class="view-toggle-btn" data-view="mobile" onclick="onViewModeChange('mobile')">
+          <span class="view-toggle-icon">📱</span>
+          <span class="view-toggle-name" data-i18n="settings.mobileView">Mobile View</span>
+        </button>
+        <button type="button" class="view-toggle-btn" data-view="desktop" onclick="onViewModeChange('desktop')">
+          <span class="view-toggle-icon">🖥️</span>
+          <span class="view-toggle-name" data-i18n="settings.desktopView">Desktop View</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-row">
+      <div>
+        <div class="modal-row-title" data-i18n="settings.language">🌐 Language</div>
+        <div class="modal-row-sub">App display language</div>
+      </div>
+      <select id="languageSelect" class="scheme-select" onchange="onLanguageChange(this.value)">
+        <option value="en">English</option>
+        <option value="ru">Roman Urdu</option>
+      </select>
+    </div>
+
+    <div class="modal-row">
+      <div>
+        <div class="modal-row-title" data-i18n="settings.dateFormat">🗓️ Date Format</div>
+        <div class="modal-row-sub" data-i18n="settings.dateFormatSub">Kis tarteeb mein date dikhani hai</div>
+      </div>
+      <select id="dateFormatSelect" class="scheme-select" onchange="onDateFormatChange(this.value)">
+        <option value="dmy">Date-Month-Year</option>
+        <option value="mdy">Month-Date-Year</option>
+        <option value="ymd">Year-Month-Date</option>
+      </select>
+    </div>
+
+    <div class="modal-row">
+      <div>
+        <div class="modal-row-title" data-i18n="settings.timeFormat">🕐 Time Format</div>
+        <div class="modal-row-sub" data-i18n="settings.timeFormatSub">12-Hour ya 24-Hour clock</div>
+      </div>
+      <select id="timeFormatSelect" class="scheme-select" onchange="onTimeFormatChange(this.value)">
+        <option value="24">24-Hour</option>
+        <option value="12">12-Hour (AM/PM)</option>
+      </select>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🏢 <span data-i18n="settings.siteName">Site Name &amp; Address</span></div>
+        <div class="modal-row-sub" data-i18n="settings.siteNameSub">Header par dikhne wala site ka naam aur address</div>
+      </div>
+      <div class="pin-setup" style="display:flex;">
+        <label class="field">
+          <span class="field-label" data-i18n="settings.siteNameField">Site Name</span>
+          <input id="siteNameInput" class="settings-input" type="text" autocomplete="off" placeholder="e.g. Al Mukhtar Petroleum">
+        </label>
+        <label class="field">
+          <span class="field-label" data-i18n="settings.addressField">Address</span>
+          <input id="siteAddressInput" class="settings-input" type="text" autocomplete="off" placeholder="e.g. Rahim Yar Khan, Punjab">
+        </label>
+        <div id="siteDetailsMsg" class="pin-setup-msg"></div>
+        <button type="button" class="save-btn" onclick="saveSiteDetails()" data-i18n="common.save">Save</button>
+      </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🛢 Tank Names</div>
+        <div class="modal-row-sub">Tank ka naam yahan se badlein — poori application mein (tank cards, overview, dip chart, readings, stock, unloading, reports, print/PDF/Excel) har jagah khud badal jayega.</div>
+      </div>
+      <div class="pin-setup" style="display:flex;">
+        <label class="field">
+          <span class="field-label">Tank 1 Name</span>
+          <input id="tankNameInput_t50" class="settings-input" type="text" maxlength="30" autocomplete="off" placeholder="e.g. 50-KL Tank">
+        </label>
+        <label class="field">
+          <span class="field-label">Tank 2 Name</span>
+          <input id="tankNameInput_t25" class="settings-input" type="text" maxlength="30" autocomplete="off" placeholder="e.g. 25-KL Tank">
+        </label>
+        <div id="tankNamesMsg" class="pin-setup-msg"></div>
+        <div class="backup-restore-grid">
+          <button type="button" class="save-btn" onclick="saveTankNames()">Save Names</button>
+          <button type="button" class="save-btn save-btn-secondary" onclick="resetTankNames()">↺ Default Names</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🖼️ Splash Screen</div>
+        <div class="modal-row-sub">App start hone par dikhne wali image aur woh kitni der dikhe (seconds).</div>
+      </div>
+      <div class="splash-settings">
+        <div class="splash-image-row">
+          <img id="splashPreviewImg" class="splash-preview-img" src="bismillah.jpg" alt="Splash image preview">
+          <div class="splash-image-btns">
+            <button type="button" class="save-btn" onclick="triggerSplashFile()">🖼️ Change Image</button>
+            <button type="button" class="save-btn save-btn-secondary" onclick="resetSplashImage()">↺ Default Image</button>
+          </div>
+        </div>
+        <input type="file" id="splashFileInput" accept="image/*" style="display:none;" onchange="onSplashFileChosen(this)">
+        <div class="splash-time-row">
+          <span class="field-label">⏱ Splash Time</span>
+          <input type="range" id="splashTimeRange" min="1" max="15" step="0.1" value="4.8" oninput="onSplashTimeInput(this.value)">
+          <strong id="splashTimeLabel">4.8 sec</strong>
+        </div>
+        <div id="splashMsg" class="pin-setup-msg"></div>
+        <div class="backup-restore-grid">
+          <button type="button" class="save-btn save-btn-secondary" onclick="previewSplash()">▶ Preview Splash</button>
+          <button type="button" class="save-btn save-btn-secondary" onclick="resetSplashTime()">↺ Default Time (4.8s)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">🧭 Bottom Menu Style</div>
+        <div class="modal-row-sub">Neeche wale modules ki position, alignment, module name, corner aur border style. Tabdeeli foran apply hoti hai.</div>
+      </div>
+      <div class="nav-style-grid">
+        <label class="field">
+          <span class="field-label">📍 Position</span>
+          <select class="scheme-select" data-nav-key="pos" onchange="onNavStyleChange('pos',this.value)">
+            <option value="bottom">Bottom (Neeche)</option>
+            <option value="top">Top (Upar)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">↔ Alignment</span>
+          <select class="scheme-select" data-nav-key="align" onchange="onNavStyleChange('align',this.value)">
+            <option value="spread">Spread (Full Width)</option>
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">🏷️ Module Name</span>
+          <select class="scheme-select" data-nav-key="labels" onchange="onNavStyleChange('labels',this.value)">
+            <option value="show">Show Name</option>
+            <option value="hide">Hide (Icons Only)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">🔠 Name / Icon Size</span>
+          <select class="scheme-select" data-nav-key="size" onchange="onNavStyleChange('size',this.value)">
+            <option value="sm">Small</option>
+            <option value="md">Medium</option>
+            <option value="lg">Large</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">◰ Corner / Curve Style</span>
+          <select class="scheme-select" data-nav-key="corner" onchange="onNavStyleChange('corner',this.value)">
+            <option value="sharp">Sharp (Square)</option>
+            <option value="round">Rounded</option>
+            <option value="pill">Curved (Capsule)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">▭ Border Style</span>
+          <select class="scheme-select" data-nav-key="border" onchange="onNavStyleChange('border',this.value)">
+            <option value="none">No Border</option>
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="double">Double</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" class="save-btn save-btn-secondary" onclick="resetNavStyle()">↺ Default Menu Style</button>
+    </div>
+
+    <div class="modal-row">
+      <div>
+        <div class="modal-row-title" data-i18n="settings.pinLock">🔒 PIN Lock</div>
+        <div class="modal-row-sub" data-i18n="settings.pinLockSub">Require a PIN to open this app</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="pinEnabledToggle" onchange="togglePinEnabled()">
+        <span class="switch-track"></span>
+      </label>
+    </div>
+
+    <div id="pinSetupBlock" class="pin-setup">
+      <label class="field">
+        <span class="field-label" data-i18n="settings.newPin">New PIN</span>
+        <input id="newPin" class="settings-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter any length PIN">
+      </label>
+      <label class="field">
+        <span class="field-label" data-i18n="settings.confirmPin">Confirm PIN</span>
+        <input id="confirmPin" class="settings-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Re-enter PIN">
+      </label>
+      <div id="pinSetupMsg" class="pin-setup-msg"></div>
+      <button type="button" class="save-btn" onclick="savePin()" data-i18n="settings.savePin">Save PIN</button>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">📊 Saved Entries</div>
+        <div class="modal-row-sub">Kitni entries is waqt is device par save hain</div>
+      </div>
+      <div class="entry-counts-grid" id="entryCountsGrid">
+        <div class="entry-count-card">
+          <span class="entry-count-icon">📊</span>
+          <span class="entry-count-num" id="countReading">0</span>
+          <span class="entry-count-label">Reading<br>(max 1000)</span>
+        </div>
+        <div class="entry-count-card">
+          <span class="entry-count-icon">📦</span>
+          <span class="entry-count-num" id="countStock">0</span>
+          <span class="entry-count-label">Stock<br>(max 1000)</span>
+        </div>
+        <div class="entry-count-card">
+          <span class="entry-count-icon">🚛</span>
+          <span class="entry-count-num" id="countUnload">0</span>
+          <span class="entry-count-label">Unload<br>(max 1000)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title">💾 <span data-i18n="settings.backupRestore">Backup &amp; Restore</span></div>
+        <div class="modal-row-sub" id="lastBackupInfo" data-i18n="settings.lastBackup">Last backup: Never</div>
+      </div>
+      <div class="backup-restore-grid">
+        <button type="button" class="save-btn" onclick="downloadBackup()" data-i18n="settings.downloadBackup">⬇ Download backup</button>
+        <button type="button" class="save-btn save-btn-secondary" onclick="triggerRestoreFile()" data-i18n="settings.restoreBackup">⬆ Restore from backup</button>
+      </div>
+      <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" onchange="restoreBackupFile(this)">
+      <div class="modal-row-sub">Backup file mein aapki poori history, settings aur PIN shamil hote hain. Ise Google Drive, WhatsApp ya Email kar ke mehfooz rakhein.<br><strong>⚠️ Aapka data sirf isi device/browser par save hota hai. Ise regularly backup/export karna aapki apni zimmedari hai — developer data loss ka zimmedar nahi hoga.</strong></div>
+    </div>
+
+    <button type="button" class="modal-row modal-row-link" onclick="closeSettings();openAbout();">
+      <div>
+        <div class="modal-row-title" data-i18n="settings.about">ℹ️ About Application</div>
+        <div class="modal-row-sub">Version, features &amp; developer info</div>
+      </div>
+      <span class="modal-row-chevron">›</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== ABOUT MODAL ===== -->
+<div class="modal-overlay" id="aboutModal" style="display:none;" onclick="closeAboutOnBg(event)">
+  <div class="modal-card about-card">
+    <div class="modal-head">
+      <h2 data-i18n="about.title">ℹ️ About Application</h2>
+      <button type="button" class="modal-close" onclick="closeAbout()">✕</button>
+    </div>
+
+    <div class="about-body">
+      <div class="about-hero">
+        <div class="about-app-name">Digital Fuel Dip Calculator</div>
+        <div class="about-app-version">Version: <span data-app-version>-</span></div>
+      </div>
+
+      <p class="about-lead">A modern, accurate, and user-friendly fuel tank dip calculator designed specifically for petrol pumps. The application converts manual dip readings into accurate fuel volume using calibrated dip charts with automatic interpolation.</p>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Key Features</h3>
+      <ul class="about-list">
+        <li>Accurate Fuel Volume Calculation</li>
+        <li>Reverse Calculator (Liters → Dip)</li>
+        <li>Multiple Tank Support</li>
+        <li>Professional Fuel Gauge</li>
+        <li>Calculation History</li>
+        <li>Offline Ready (PWA)</li>
+        <li>Secure PIN Protection</li>
+        <li>Multiple Color Themes</li>
+        <li>Fast &amp; Responsive Interface</li>
+        <li>Manual Calibration Chart Support</li>
+        <li>Data Backup &amp; Restore (JSON File)</li>
+        <li>Editable Site Name &amp; Address</li>
+      </ul>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Accuracy Notice</h3>
+      <p class="about-text">All calculations are generated using the calibration chart imported into the application. Results are linearly interpolated between chart values. Users should verify critical inventory measurements according to their organization's operating procedures before dispatch or reconciliation.</p>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Supported Units</h3>
+      <ul class="about-list">
+        <li>Dip: Millimeters (mm)</li>
+        <li>Volume: Liters (L)</li>
+      </ul>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Developed By</h3>
+      <div class="about-dev-block">
+        <img class="about-dev-logo" src="dev-logo.png" alt="Digital Solutions Logo">
+        <p class="about-text">
+          <strong>WaQaR Ali</strong><br>
+          Founder &amp; Developer<br>
+          Digital Solutions
+        </p>
+      </div>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Contact Information</h3>
+      <p class="about-text">📱 WhatsApp: <a class="about-link" href="https://api.whatsapp.com/send?phone=923009630013" target="_blank" rel="noopener">+92-300-9630013</a></p>
+      <p class="about-text">For technical support, feature requests, bug reports, or business inquiries, please contact us through WhatsApp.</p>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Copyright</h3>
+      <p class="about-text">© 2026 Digital Solutions<br>All Rights Reserved.</p>
+      <p class="about-text">This application, including its design, source code, calculation logic, graphics, and documentation, is protected by copyright laws. Unauthorized copying, modification, redistribution, reverse engineering, or commercial resale without written permission is prohibited.</p>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Disclaimer</h3>
+      <p class="about-text">This application is intended to assist fuel station operators in calculating fuel volume from calibrated dip charts. The developer is not responsible for losses resulting from incorrect calibration charts, incorrect dip measurements, or improper operational use.</p>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Data Storage &amp; Limits</h3>
+      <p class="about-text">All data — including dip readings, stock entries, and unloading entries — is stored locally on this device's browser only. It is not uploaded to any server or cloud.</p>
+      <p class="about-text">Reading History can hold up to <strong>200</strong> saved entries, Stock History up to <strong>500</strong>, and Unloading History up to <strong>500</strong>. Once a limit is reached, the oldest entry is automatically removed to make room for a new one.</p>
+      <div class="entry-counts-grid" id="entryCountsGridAbout">
+        <div class="entry-count-card">
+          <span class="entry-count-icon">📊</span>
+          <span class="entry-count-num" id="countReadingAbout">0</span>
+          <span class="entry-count-label">Reading<br>(max 1000)</span>
+        </div>
+        <div class="entry-count-card">
+          <span class="entry-count-icon">📦</span>
+          <span class="entry-count-num" id="countStockAbout">0</span>
+          <span class="entry-count-label">Stock<br>(max 1000)</span>
+        </div>
+        <div class="entry-count-card">
+          <span class="entry-count-icon">🚛</span>
+          <span class="entry-count-num" id="countUnloadAbout">0</span>
+          <span class="entry-count-label">Unload<br>(max 1000)</span>
+        </div>
+      </div>
+      <p class="about-text"><strong>⚠️ Important: Data backup is entirely your own responsibility.</strong> Please back up or export your history regularly using the CSV / PDF / Excel / Backup options. The developer is <strong>not responsible</strong> for any data loss caused by clearing browser storage/cache, uninstalling or reinstalling the app, phone reset, switching to a new device/browser, or any other reason. Always keep your own backup copy safe (e.g. in Google Drive, WhatsApp, or Email).</p>
+
+      <hr class="about-divider">
+
+      <h3 class="about-heading">Thank You</h3>
+      <p class="about-text">Thank you for choosing Digital Fuel Dip Calculator.</p>
+      <p class="about-text">We are committed to continuously improving the application by adding new features, enhancing performance, and providing reliable support for the petroleum industry.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EDIT READING MODAL ===== -->
+<div class="modal-overlay" id="editReadingModal" style="display:none;" onclick="closeEditReadingOnBg(event)">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 data-i18n="edit.readingTitle">✏️ Edit Reading</h2>
+      <button type="button" class="modal-close" onclick="closeEditReading()">✕</button>
+    </div>
+    <div class="modal-row modal-row-stack">
+      <div>
+        <div class="modal-row-title" id="editReadingTank">—</div>
+      </div>
+      <div class="pin-setup" style="display:flex;">
+        <label class="field">
+          <span class="field-label" data-i18n="edit.dip">📏 Dip (mm)</span>
+          <input id="editReadingDip" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label" data-i18n="tank.note">📝 Note (optional)</span>
+          <input id="editReadingNote" class="settings-input" type="text" autocomplete="off" maxlength="120">
+        </label>
+        <div id="editReadingMsg" class="pin-setup-msg"></div>
+        <button type="button" class="save-btn" onclick="saveEditReading()" data-i18n="edit.saveChanges">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EDIT UNLOADING RECORD MODAL ===== -->
+<div class="modal-overlay" id="editUnloadModal" style="display:none;" onclick="closeEditUnloadOnBg(event)">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 data-i18n="edit.unloadTitle">✏️ Edit Unloading Record</h2>
+      <button type="button" class="modal-close" onclick="closeEditUnload()">✕</button>
+    </div>
+    <div class="modal-row modal-row-stack">
+      <div class="unload-form-grid">
+        <label class="field">
+          <span class="field-label">📅 Date</span>
+          <input id="eu_date" class="settings-input" type="date">
+        </label>
+        <label class="field">
+          <span class="field-label">🏢 Vendor Name</span>
+          <input id="eu_vendor" class="settings-input" type="text" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">🚚 Vehicle No</span>
+          <input id="eu_vehicle" class="settings-input" type="text" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">👤 Driver Name</span>
+          <input id="eu_driver" class="settings-input" type="text" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">📞 Contact No</span>
+          <input id="eu_contact" class="settings-input" type="text" inputmode="tel" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">🛢 Unloading Tank</span>
+          <select id="eu_tank" class="scheme-select">
+            <option value="t50" data-tank-name="t50">50-KL Tank</option>
+            <option value="t25" data-tank-name="t25">25-KL Tank</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">📏 Current Dip (mm)</span>
+          <input id="eu_curDip" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">📏 Prv Dip (mm)</span>
+          <input id="eu_prvDip" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Sale Liters</span>
+          <input id="eu_sale" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Inv Stock</span>
+          <input id="eu_invStock" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+      </div>
+      <div id="editUnloadMsg" class="pin-setup-msg"></div>
+      <button type="button" class="save-btn" onclick="saveEditUnload()" data-i18n="edit.saveChanges">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div id="appContent">
+
+<!-- ===== HOME PANEL ===== -->
+<div class="app-panel" id="panelHome" data-panel="navHome">
+
+  <header class="site-head">
+    <div class="plate">
+      <div class="plate-badge">🛢 Fuel Management System</div>
+      <h1 class="customer-name" id="customerNameDisplay">Al Mukhtar Petroleum</h1>
+      <p class="plate-address" id="plateAddress" style="display:none;"></p>
+      <p class="plate-tagline" data-i18n="home.tagline">Fuel Dip Calculator</p>
+      <div class="plate-clock" id="clock">—</div>
+    </div>
+  </header>
+
+  <section class="site-info-card">
+    <div class="site-info-head">
+      <span class="site-info-title" data-i18n="home.tanksOverview">🛢 Storage Tanks — Overview</span>
+    </div>
+
+    <div class="site-info-grid">
+      <div class="spec-row"><span class="spec-label">🛢 <span data-tank-name="t50">50-KL Tank</span> Capacity</span><span class="spec-value">49,855 L</span></div>
+      <div class="spec-row"><span class="spec-label">🛢 <span data-tank-name="t25">25-KL Tank</span> Capacity</span><span class="spec-value">23,950 L</span></div>
+      <div class="spec-row"><span class="spec-label">Total Storage Capacity</span><span class="spec-value">73,805 L</span></div>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <span data-i18n="home.footNote">Results are based on the uploaded calibration chart. Always verify before final fuel dispatch.</span>
+
+    <div class="dev-panel dev-panel-v2">
+      <div class="dev-header">
+        <span class="dev-avatar dev-avatar-logo"><img src="dev-logo.png" alt="Digital Solutions Logo"></span>
+        <div class="dev-header-text">
+          <div class="dev-role">Developed by</div>
+          <div class="dev-name">Digital Solutions Rahim Yar Khan</div>
+        </div>
+      </div>
+
+      <div class="dev-chips">
+        <a href="https://api.whatsapp.com/send?phone=923009630013&text=Hello%21%20I%20am%20interested%20in%20the%20Fuel%20Tank%20Dip%20Calculator%20App.%20Please%20share%20more%20details." class="dev-chip dev-chip-whatsapp" target="_blank" rel="noopener">
+          📱 WhatsApp : +92-300-9630013
+        </a>
+        <a href="mailto:Digitalsolution.ryk@gmail.com" class="dev-chip">
+          ✉ Gmail : Digitalsolution.ryk@gmail.com
+        </a>
+      </div>
+
+      <div class="dev-meta">
+        <div class="dev-version">App Version : <span data-app-version>-</span></div>
+        <div class="dev-copyright">© 2026 All Rights Reserved</div>
+        <div class="dev-updated">Last Updated : <span data-app-updated>-</span></div>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<!-- ===== TANKS PANEL ===== -->
+<div class="app-panel" id="panelTanks" data-panel="navTanks" style="display:none;">
+  <main class="tanks">
+
+    <section class="tank-card" data-tank="t50">
+      <div class="tank-card-head">
+        <span class="tank-chip">🛢 <span data-tank-name="t50">50-KL Tank</span></span>
+        <span class="tank-capacity">cap. 49,855&nbsp;L</span>
+      </div>
+
+      <div class="tank-body">
+        <div class="gauge" aria-hidden="true">
+          <div class="gauge-tube">
+            <div class="gauge-fill" id="g50"></div>
+            <div class="gauge-ticks"></div>
+          </div>
+        </div>
+
+        <div class="tank-controls">
+          <label class="field">
+            <span class="field-label" data-i18n="tank.dipReading">📏 Dip reading</span>
+            <span class="field-input-wrap">
+              <span class="field-icon">📏</span>
+              <input id="t50" inputmode="decimal" autocomplete="off" placeholder="Enter dip in mm" oninput="calc('t50',tank50,'r50')">
+              <span class="field-suffix">mm</span>
+            </span>
+          </label>
+
+          <div class="readout" id="readout50">
+            <div class="readout-top">
+              <span class="readout-check">✅</span>
+              <span class="readout-label" data-i18n="tank.availableFuel">⛽ Available Fuel</span>
+            </div>
+            <div id="r50" class="readout-value">0.00 L</div>
+            <div class="readout-meta">
+              <span id="p50" class="readout-pct">0% full</span>
+              <span id="rem50" class="readout-remaining">Rem. 49,855 L</span>
+            </div>
+          </div>
+
+          <label class="field">
+            <span class="field-label" data-i18n="tank.note">📝 Note (optional)</span>
+            <span class="field-input-wrap">
+              <input id="note50" class="note-input" type="text" autocomplete="off" placeholder="e.g. Before dispatch, Morning check" maxlength="120">
+            </span>
+          </label>
+
+          <div class="btn-row">
+            <button type="button" class="save-btn" onclick="saveReading('t50')"><span data-i18n="tank.save">💾 Save reading</span></button>
+            <button type="button" class="copy-btn" id="copyBtn50" onclick="copyResult('t50','r50','note50','copyBtn50','t50')"><span data-i18n="tank.copy">📋 Copy Result</span></button>
+            <button type="button" class="clear-btn" onclick="clearInput('t50',tank50,'r50')"><span data-i18n="tank.clear">✕ Clear</span></button>
+          </div>
+
+          <div class="reverse-divider"><span data-i18n="tank.reverseLookup">🔄 Reverse Lookup — Litres → Dip</span></div>
+
+          <div class="reverse-row">
+            <label class="field">
+              <span class="field-label" data-i18n="tank.enterLitres">⛽ Enter litres</span>
+              <span class="field-input-wrap">
+                <span class="field-icon">⛽</span>
+                <input id="t50_ltr" inputmode="decimal" autocomplete="off" placeholder="e.g. 20000" oninput="reverseCalc('t50_ltr',tank50,'r50_ltr','readout50_ltr')">
+                <span class="field-suffix">L</span>
+              </span>
+            </label>
+
+            <div class="readout readout-reverse" id="readout50_ltr">
+              <div class="readout-top">
+                <span class="readout-check">✅</span>
+                <span class="readout-label" data-i18n="tank.estimatedDip">📏 Estimated Dip</span>
+              </div>
+              <div id="r50_ltr" class="readout-value">0.0 mm</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tank-card" data-tank="t25">
+      <div class="tank-card-head">
+        <span class="tank-chip">🛢 <span data-tank-name="t25">25-KL Tank</span></span>
+        <span class="tank-capacity">cap. 23,950&nbsp;L</span>
+      </div>
+
+      <div class="tank-body">
+        <div class="gauge" aria-hidden="true">
+          <div class="gauge-tube">
+            <div class="gauge-fill" id="g25"></div>
+            <div class="gauge-ticks"></div>
+          </div>
+        </div>
+
+        <div class="tank-controls">
+          <label class="field">
+            <span class="field-label" data-i18n="tank.dipReading">📏 Dip reading</span>
+            <span class="field-input-wrap">
+              <span class="field-icon">📏</span>
+              <input id="t25" inputmode="decimal" autocomplete="off" placeholder="Enter dip in mm" oninput="calc('t25',tank25,'r25')">
+              <span class="field-suffix">mm</span>
+            </span>
+          </label>
+
+          <div class="readout" id="readout25">
+            <div class="readout-top">
+              <span class="readout-check">✅</span>
+              <span class="readout-label" data-i18n="tank.availableFuel">⛽ Available Fuel</span>
+            </div>
+            <div id="r25" class="readout-value">0.00 L</div>
+            <div class="readout-meta">
+              <span id="p25" class="readout-pct">0% full</span>
+              <span id="rem25" class="readout-remaining">Rem. 23,950 L</span>
+            </div>
+          </div>
+
+          <label class="field">
+            <span class="field-label" data-i18n="tank.note">📝 Note (optional)</span>
+            <span class="field-input-wrap">
+              <input id="note25" class="note-input" type="text" autocomplete="off" placeholder="e.g. Before dispatch, Morning check" maxlength="120">
+            </span>
+          </label>
+
+          <div class="btn-row">
+            <button type="button" class="save-btn" onclick="saveReading('t25')"><span data-i18n="tank.save">💾 Save reading</span></button>
+            <button type="button" class="copy-btn" id="copyBtn25" onclick="copyResult('t25','r25','note25','copyBtn25','t25')"><span data-i18n="tank.copy">📋 Copy Result</span></button>
+            <button type="button" class="clear-btn" onclick="clearInput('t25',tank25,'r25')"><span data-i18n="tank.clear">✕ Clear</span></button>
+          </div>
+
+          <div class="reverse-divider"><span data-i18n="tank.reverseLookup">🔄 Reverse Lookup — Litres → Dip</span></div>
+
+          <div class="reverse-row">
+            <label class="field">
+              <span class="field-label" data-i18n="tank.enterLitres">⛽ Enter litres</span>
+              <span class="field-input-wrap">
+                <span class="field-icon">⛽</span>
+                <input id="t25_ltr" inputmode="decimal" autocomplete="off" placeholder="e.g. 10400" oninput="reverseCalc('t25_ltr',tank25,'r25_ltr','readout25_ltr')">
+                <span class="field-suffix">L</span>
+              </span>
+            </label>
+
+            <div class="readout readout-reverse" id="readout25_ltr">
+              <div class="readout-top">
+                <span class="readout-check">✅</span>
+                <span class="readout-label" data-i18n="tank.estimatedDip">📏 Estimated Dip</span>
+              </div>
+              <div id="r25_ltr" class="readout-value">0.0 mm</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===== REPORTS PANEL ===== -->
+<div class="app-panel" id="panelReports" data-panel="navReports" style="display:none;">
+  <section class="history">
+    <div class="reports-site-header" id="reportsSiteHeader">
+      <div class="reports-site-name" id="reportsSiteName">—</div>
+      <div class="reports-site-address" id="reportsSiteAddress" style="display:none;"></div>
+    </div>
+
+    <div class="chart-tank-toggle" id="reportsTabToggle">
+      <button type="button" class="mode-btn is-active" data-rtab="reading" onclick="setReportsTab('reading')">📊 Readings</button>
+      <button type="button" class="mode-btn" data-rtab="stock" onclick="setReportsTab('stock')">📦 Stock</button>
+      <button type="button" class="mode-btn" data-rtab="unload" onclick="setReportsTab('unload')">🚚 Unloading</button>
+    </div>
+
+    <!-- READING HISTORY TAB -->
+    <div id="reportsTabReading" class="reports-tab">
+      <div class="history-head">
+        <span class="history-title" data-i18n="reports.title">📊 Reading History</span>
+        <div class="history-actions">
+          <button type="button" class="history-export" onclick="exportHistoryCSV()">⬇️ CSV</button>
+          <button type="button" class="history-pdf" onclick="exportHistoryPDF()">📄 PDF</button>
+          <button type="button" class="history-excel" onclick="exportHistoryExcel()">📊 Excel</button>
+          <button type="button" class="history-whatsapp" onclick="shareHistoryWhatsApp()">📤 WhatsApp</button>
+          <button type="button" class="history-clear" onclick="clearHistory()" data-i18n="unload.clearAll">Clear</button>
+        </div>
+      </div>
+      <div class="report-range-row">
+        <label class="field-inline"><span>Date From</span><input type="date" id="rp_rangeFrom" onchange="renderHistory()"></label>
+        <label class="field-inline"><span>Upto Date</span><input type="date" id="rp_rangeTo" onchange="renderHistory()"></label>
+        <button type="button" class="range-clear-btn" onclick="clearRangeInputs('rp_rangeFrom','rp_rangeTo',renderHistory)">✕ Clear Range</button>
+      </div>
+      <div id="rp_rangeNote" class="report-range-note"></div>
+      <div id="historyList" class="history-list">
+        <div class="history-empty" data-i18n="reports.noReadings">No readings saved yet. Tap any saved entry to view as image.</div>
+      </div>
+    </div>
+
+    <!-- STOCK HISTORY TAB -->
+    <div id="reportsTabStock" class="reports-tab" style="display:none;">
+      <div class="history-head">
+        <span class="history-title">📜 Stock History</span>
+        <div class="history-actions">
+          <button type="button" class="history-export" onclick="exportStockCSV()">⬇️ CSV</button>
+          <button type="button" class="history-pdf" onclick="exportStockPDF()">📄 PDF</button>
+          <button type="button" class="history-excel" onclick="exportStockExcel()">📊 Excel</button>
+          <button type="button" class="history-whatsapp" onclick="shareStockWhatsApp()">📤 WhatsApp</button>
+          <button type="button" class="history-clear" onclick="clearStockHistory()">Clear</button>
+        </div>
+      </div>
+      <div class="report-range-row">
+        <label class="field-inline"><span>Date From</span><input type="date" id="sk_rangeFrom" onchange="renderStockHistory()"></label>
+        <label class="field-inline"><span>Upto Date</span><input type="date" id="sk_rangeTo" onchange="renderStockHistory()"></label>
+        <button type="button" class="range-clear-btn" onclick="clearRangeInputs('sk_rangeFrom','sk_rangeTo',renderStockHistory)">✕ Clear Range</button>
+      </div>
+      <div id="sk_rangeNote" class="report-range-note"></div>
+      <div id="stockHistoryList" class="history-list">
+        <div class="history-empty">No stock entries saved yet. Tap any saved entry to view as image.</div>
+      </div>
+    </div>
+
+    <!-- UNLOADING HISTORY TAB -->
+    <div id="reportsTabUnload" class="reports-tab" style="display:none;">
+      <div class="history-head">
+        <span class="history-title" data-i18n="unload.historyTitle">📜 Unloading History</span>
+        <div class="history-actions">
+          <button type="button" class="history-clear" onclick="clearUnloadHistory()" data-i18n="unload.clearAll">Clear</button>
+        </div>
+      </div>
+      <div class="report-range-row">
+        <label class="field-inline"><span>Date From</span><input type="date" id="ul_rangeFrom" onchange="renderUnloadHistory()"></label>
+        <label class="field-inline"><span>Upto Date</span><input type="date" id="ul_rangeTo" onchange="renderUnloadHistory()"></label>
+        <button type="button" class="range-clear-btn" onclick="clearRangeInputs('ul_rangeFrom','ul_rangeTo',renderUnloadHistory)">✕ Clear Range</button>
+      </div>
+      <div id="ul_rangeNote" class="report-range-note"></div>
+      <div id="unloadHistoryList" class="history-list">
+        <div class="history-empty" data-i18n="unload.noRecords">No unloading records saved yet. Tap any saved entry to view as image.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== DIP CHART PANEL ===== -->
+<div class="app-panel" id="panelChart" data-panel="navChart" style="display:none;">
+  <section class="chart-section">
+    <div class="chart-head">
+      <span class="chart-title" data-i18n="chart.title">📋 Dip Calibration Chart</span>
+      <span class="chart-note" data-i18n="chart.note">Full reference table</span>
+    </div>
+
+    <div class="chart-tank-toggle">
+      <button type="button" class="mode-btn is-active" data-tank="t50" onclick="setChartTank('t50')">🛢 <span data-tank-name="t50">50-KL Tank</span></button>
+      <button type="button" class="mode-btn" data-tank="t25" onclick="setChartTank('t25')">🛢 <span data-tank-name="t25">25-KL Tank</span></button>
+    </div>
+
+    <div class="chart-search">
+      <div class="chart-search-toggle">
+        <button type="button" class="mode-btn is-active" data-mode="mm" onclick="setChartSearchMode('mm')" data-i18n="chart.searchMm">📏 Search Dip (mm)</button>
+        <button type="button" class="mode-btn" data-mode="ltr" onclick="setChartSearchMode('ltr')" data-i18n="chart.searchL">⛽ Search Litres (L)</button>
+      </div>
+      <span class="field-input-wrap">
+        <span class="field-icon" id="chartSearchIcon">📏</span>
+        <input id="chartSearchInput" inputmode="decimal" autocomplete="off" placeholder="Enter dip in mm" oninput="onChartSearch()">
+        <span class="field-suffix" id="chartSearchSuffix">mm</span>
+      </span>
+      <div id="chartSearchResult" class="chart-search-result"></div>
+    </div>
+
+    <div id="chartTableWrap" class="chart-table-wrap"></div>
+  </section>
+</div>
+
+<!-- ===== STOCK MANAGEMENT PANEL ===== -->
+<div class="app-panel" id="panelStock" data-panel="navStock" style="display:none;">
+  <section class="chart-section">
+    <div class="chart-head">
+      <span class="chart-title">📦 Stock Management</span>
+      <span class="chart-note">Daily product-wise stock register</span>
+    </div>
+
+    <div class="unload-form-grid">
+      <label class="field">
+        <span class="field-label">📅 Date</span>
+        <input id="sk_date" class="settings-input" type="date">
+      </label>
+      <label class="field">
+        <span class="field-label">🛢 Product</span>
+        <div class="field-with-btn">
+          <select id="sk_product" class="scheme-select" onchange="onStockProductChange()"></select>
+          <button type="button" class="field-manage-btn" onclick="openManageProducts()" title="Add / Edit / Remove Products">⚙️</button>
+        </div>
+      </label>
+      <label class="field">
+        <span class="field-label">📝 Description</span>
+        <input id="sk_desc" class="settings-input" type="text" autocomplete="off" placeholder="e.g. 340 drum" oninput="calcStock()">
+      </label>
+    </div>
+    <div id="sk_openingHint" class="pin-setup-msg" style="margin:-6px 0 8px;"></div>
+
+    <div class="unload-divider"><span>📊 Stock Figures (Litres)</span></div>
+
+    <div class="unload-form-grid">
+      <label class="field">
+        <span class="field-label">Opening</span>
+        <input id="sk_opening" class="settings-input" inputmode="decimal" autocomplete="off" placeholder="0" oninput="calcStock()">
+      </label>
+      <label class="field">
+        <span class="field-label">Arrival</span>
+        <input id="sk_arrival" class="settings-input" inputmode="decimal" autocomplete="off" placeholder="0" oninput="calcStock()">
+      </label>
+      <label class="field">
+        <span class="field-label">Sale</span>
+        <input id="sk_sale" class="settings-input" inputmode="decimal" autocomplete="off" placeholder="0" oninput="calcStock()">
+      </label>
+      <label class="field">
+        <span class="field-label">Dip Stock (Ltrs)</span>
+        <input id="sk_dipStock" class="settings-input" inputmode="decimal" autocomplete="off" placeholder="0" oninput="calcStock()">
+      </label>
+      <label class="field">
+        <span class="field-label">🛢 Dip Chart (Tank)</span>
+        <select id="sk_tank" class="scheme-select" onchange="onStockDipMM()">
+          <option value="t50" data-tank-name="t50">50-KL Tank</option>
+          <option value="t25" data-tank-name="t25">25-KL Tank</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">📏 Dip (mm) — auto-fills Ltrs above</span>
+        <span class="field-input-wrap">
+          <input id="sk_dipMM" inputmode="decimal" autocomplete="off" placeholder="mm" oninput="onStockDipMM()">
+          <span class="field-suffix">mm</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="unload-summary">
+      <div class="unload-sum-row is-total"><span>TOTAL (Opening + Arrival)</span><strong id="sk_total">0.00</strong></div>
+      <div class="unload-sum-row is-total"><span>BALANCE (Total − Sale)</span><strong id="sk_balance">0.00</strong></div>
+      <div class="unload-sum-row is-final"><span>SHORT / EXCESS</span><strong id="sk_stEx">0.00</strong></div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="save-btn" onclick="saveStockEntry()">💾 Save</button>
+      <button type="button" class="copy-btn" onclick="printStock()">🖨️ Print</button>
+      <button type="button" class="copy-btn" onclick="shareStockImage()">📤 Share Image</button>
+      <button type="button" class="clear-btn" onclick="clearStockForm()">✕ Clear</button>
+    </div>
+  </section>
+
+  <div class="history-moved-note">📊 Stock History has moved to the <b>Reports</b> tab — tap any saved entry there to view it as an image and share it.</div>
+</div>
+
+<!-- ===== UNLOADING STATUS PANEL ===== -->
+<div class="app-panel" id="panelUnload" data-panel="navUnload" style="display:none;">
+  <section class="chart-section">
+    <div class="chart-head">
+      <span class="chart-title" data-i18n="unload.title">🚛 Fuel Tanker Unloading Status</span>
+      <span class="chart-note" data-i18n="unload.note">Vehicle unloading tank check</span>
+    </div>
+
+    <div class="unload-form-grid">
+      <label class="field">
+        <span class="field-label"><span data-i18n="unload.date">📅 Date</span></span>
+        <input id="ul_date" class="settings-input" type="date">
+      </label>
+      <label class="field">
+        <span class="field-label">🏢 <span data-i18n="unload.vendor">Vendor Name</span></span>
+        <input id="ul_vendor" class="settings-input" type="text" autocomplete="off" placeholder="e.g. PSO." oninput="calcUnload()">
+      </label>
+      <label class="field">
+        <span class="field-label">🚚 <span data-i18n="unload.vehicle">Vehicle No</span></span>
+        <input id="ul_vehicle" class="settings-input" type="text" autocomplete="off" placeholder="e.g. ABC-123" oninput="calcUnload()">
+      </label>
+      <label class="field">
+        <span class="field-label">👤 <span data-i18n="unload.driver">Driver Name</span></span>
+        <input id="ul_driver" class="settings-input" type="text" autocomplete="off" placeholder="e.g. Ghulam Abbas" oninput="calcUnload()">
+      </label>
+      <label class="field">
+        <span class="field-label">📞 <span data-i18n="unload.contact">Contact No</span></span>
+        <input id="ul_contact" class="settings-input" type="text" autocomplete="off" placeholder="e.g. 0300-123456" oninput="calcUnload()">
+      </label>
+      <label class="field">
+        <span class="field-label">🛢 <span data-i18n="unload.tank">Unloading Tank</span></span>
+        <select id="ul_tank" class="scheme-select" onchange="calcUnload()">
+          <option value="t50" data-tank-name="t50">50-KL Tank</option>
+          <option value="t25" data-tank-name="t25">25-KL Tank</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="unload-divider"><span>📏 <span data-i18n="unload.dipReadings">Dip Readings</span></span></div>
+
+    <div class="unload-row">
+      <span class="unload-row-label" data-i18n="unload.curDipLtrs">Current Dip &amp; Ltrs</span>
+      <span class="field-input-wrap unload-row-input">
+        <input id="ul_curDip" inputmode="decimal" autocomplete="off" placeholder="mm" oninput="calcUnload()">
+        <span class="field-suffix">mm</span>
+      </span>
+      <span class="unload-row-ltrs" id="ul_curLtrs">— L</span>
+    </div>
+    <div class="unload-row">
+      <span class="unload-row-label" data-i18n="unload.prvDipLtrs">Prv Dip &amp; Ltrs</span>
+      <span class="field-input-wrap unload-row-input">
+        <input id="ul_prvDip" inputmode="decimal" autocomplete="off" placeholder="mm" oninput="calcUnload()">
+        <span class="field-suffix">mm</span>
+      </span>
+      <span class="unload-row-ltrs" id="ul_prvLtrs">— L</span>
+    </div>
+
+    <div class="unload-summary">
+      <div class="unload-sum-row"><span data-i18n="unload.balanceLiters">Balance Liters</span><strong id="ul_balance">0.00</strong></div>
+      <div class="unload-sum-row">
+        <span data-i18n="unload.saleLiters">Sale Liters</span>
+        <input id="ul_sale" class="unload-inline-input" inputmode="decimal" autocomplete="off" placeholder="0" oninput="calcUnload()">
+      </div>
+      <div class="unload-sum-row is-total"><span data-i18n="unload.totalLiters">TOTAL LITERS</span><strong id="ul_totalLiters">0.00</strong></div>
+      <div class="unload-sum-row is-total"><span data-i18n="unload.totalStock">TOTAL STOCK</span><strong id="ul_totalStock">0.00</strong></div>
+      <div class="unload-sum-row">
+        <span data-i18n="unload.invStock">Inv Stock</span>
+        <input id="ul_invStock" class="unload-inline-input" inputmode="decimal" autocomplete="off" placeholder="0" oninput="calcUnload()">
+      </div>
+      <div class="unload-sum-row is-final"><span data-i18n="unload.stEx">ST / EX Liter</span><strong id="ul_stEx">0.00</strong></div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="save-btn" onclick="saveUnloadEntry()"><span data-i18n="unload.save">💾 Save</span></button>
+      <button type="button" class="copy-btn" onclick="printUnload()"><span data-i18n="unload.print">🖨️ Print</span></button>
+      <button type="button" class="copy-btn" onclick="shareUnloadImage()"><span data-i18n="unload.shareImage">📤 Share Image</span></button>
+      <button type="button" class="clear-btn" onclick="clearUnloadForm()"><span data-i18n="tank.clear">✕ Clear</span></button>
+    </div>
+  </section>
+
+  <div class="history-moved-note">📊 Unloading History has moved to the <b>Reports</b> tab — tap any saved entry there to view it as an image and share it.</div>
+</div>
+
+</div>
+
+<!-- ===== Off-screen printable/shareable unloading receipt (captured via html2canvas) ===== -->
+<div id="unloadReceipt" class="unload-receipt">
+  <div class="unload-receipt-head">Vehicle Unloading Tank Status</div>
+  <table class="unload-receipt-table">
+    <tr><td>Date :</td><td id="rc_date">-</td></tr>
+    <tr><td>Vendor Name:</td><td id="rc_vendor">-</td></tr>
+    <tr><td>Vehicle No:</td><td id="rc_vehicle">-</td></tr>
+    <tr><td>Driver Name:</td><td id="rc_driver">-</td></tr>
+    <tr><td>Contact No:</td><td id="rc_contact">-</td></tr>
+    <tr><td>Unloading Tank:</td><td id="rc_tank">-</td></tr>
+  </table>
+  <table class="unload-receipt-table2">
+    <tr><th>Description</th><th>Dips</th><th>Ltrs</th></tr>
+    <tr><td>Current Dip &amp; Ltrs.</td><td id="rc_curDip">-</td><td id="rc_curLtrs">-</td></tr>
+    <tr><td>Prv Dip &amp; Ltrs</td><td id="rc_prvDip">-</td><td id="rc_prvLtrs">-</td></tr>
+    <tr><td colspan="2">Balance Liters</td><td id="rc_balance">-</td></tr>
+    <tr><td colspan="2">Sale Liters</td><td id="rc_sale">-</td></tr>
+    <tr class="rc-total-row"><td colspan="2">TOTAL LITERS</td><td id="rc_totalLiters">-</td></tr>
+  </table>
+  <table class="unload-receipt-table2">
+    <tr><td>TOTAL STOCK</td><td id="rc_totalStock">-</td></tr>
+    <tr><td>INV STOCK</td><td id="rc_invStock">-</td></tr>
+    <tr><td>ST/ EX LITER</td><td id="rc_stEx">-</td></tr>
+  </table>
+  <div class="unload-receipt-footer" id="rc_footer">Generated by Fuel Dip Calculator</div>
+</div>
+
+<!-- ===== EDIT STOCK MODAL ===== -->
+<div class="modal-overlay" id="editStockModal" style="display:none;" onclick="closeEditStockOnBg(event)">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>✏️ Edit Stock Entry</h2>
+      <button type="button" class="modal-close" onclick="closeEditStock()">✕</button>
+    </div>
+    <div class="modal-row modal-row-stack">
+      <div class="unload-form-grid">
+        <label class="field">
+          <span class="field-label">📅 Date</span>
+          <input id="es_date" class="settings-input" type="date">
+        </label>
+        <label class="field">
+          <span class="field-label">🛢 Product</span>
+          <select id="es_product" class="scheme-select"></select>
+        </label>
+        <label class="field">
+          <span class="field-label">📝 Description</span>
+          <input id="es_desc" class="settings-input" type="text" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Opening</span>
+          <input id="es_opening" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Arrival</span>
+          <input id="es_arrival" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Sale</span>
+          <input id="es_sale" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Dip Stock (Ltrs)</span>
+          <input id="es_dipStock" class="settings-input" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">🛢 Dip Chart (Tank)</span>
+          <select id="es_tank" class="scheme-select" onchange="onEditStockDipMM()">
+            <option value="t50" data-tank-name="t50">50-KL Tank</option>
+            <option value="t25" data-tank-name="t25">25-KL Tank</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">📏 Dip (mm) — auto-fills Ltrs above</span>
+          <span class="field-input-wrap">
+            <input id="es_dipMM" inputmode="decimal" autocomplete="off" placeholder="mm" oninput="onEditStockDipMM()">
+            <span class="field-suffix">mm</span>
+          </span>
+        </label>
+      </div>
+      <div id="editStockMsg" class="pin-setup-msg"></div>
+      <button type="button" class="save-btn" onclick="saveEditStock()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MANAGE PRODUCTS MODAL ===== -->
+<div class="modal-overlay" id="manageProductsModal" style="display:none;" onclick="closeManageProductsOnBg(event)">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>🛢 Manage Products</h2>
+      <button type="button" class="modal-close" onclick="closeManageProducts()">✕</button>
+    </div>
+    <div class="modal-row modal-row-stack">
+      <div id="productManageList" class="product-manage-list"></div>
+      <div class="pin-setup" style="display:flex;">
+        <label class="field">
+          <span class="field-label">➕ Add New Product</span>
+          <input id="newProductInput" class="settings-input" type="text" autocomplete="off" placeholder="e.g. HOBC">
+        </label>
+        <div id="manageProductsMsg" class="pin-setup-msg"></div>
+        <button type="button" class="save-btn" onclick="addNewProduct()">Add Product</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== IMAGE PREVIEW MODAL (view saved entry as image + share) ===== -->
+<div class="modal-overlay" id="imagePreviewModal" style="display:none;" onclick="closeImagePreview(event)">
+  <div class="modal-card image-preview-card">
+    <div class="modal-head">
+      <h2>🖼️ Entry Preview</h2>
+      <button type="button" class="modal-close" onclick="closeImagePreview()">✕</button>
+    </div>
+    <div class="modal-row modal-row-stack image-preview-body">
+      <img id="imagePreviewImg" alt="Saved entry preview" class="image-preview-img">
+      <div class="btn-row">
+        <button type="button" class="save-btn" onclick="sharePreviewImage()">📤 Share</button>
+        <button type="button" class="copy-btn" onclick="downloadPreviewImage()">⬇️ Download</button>
+        <button type="button" class="clear-btn" onclick="closeImagePreview()">✕ Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="acDropdown" class="ac-dropdown" style="display:none;"></div>
+
+<!-- ===== BOTTOM NAV (mobile) ===== -->
+<nav class="bottom-nav" id="bottomNav" aria-label="Section navigation">
+  <button type="button" class="nav-item is-active" data-nav="navHome" onclick="showPanel('navHome')">
+    <span class="nav-icon">🏠</span><span class="nav-label" data-i18n="nav.home">Home</span>
+  </button>
+  <button type="button" class="nav-item" data-nav="navTanks" onclick="showPanel('navTanks')">
+    <span class="nav-icon">🛢</span><span class="nav-label" data-i18n="nav.tanks">Tanks</span>
+  </button>
+  <button type="button" class="nav-item" data-nav="navReports" onclick="showPanel('navReports')">
+    <span class="nav-icon">📊</span><span class="nav-label" data-i18n="nav.reports">Reports</span>
+  </button>
+  <button type="button" class="nav-item" data-nav="navChart" onclick="showPanel('navChart')">
+    <span class="nav-icon">📋</span><span class="nav-label" data-i18n="nav.chart">Dip Chart</span>
+  </button>
+  <button type="button" class="nav-item" data-nav="navStock" onclick="showPanel('navStock')">
+    <span class="nav-icon">📦</span><span class="nav-label">Stock</span>
+  </button>
+  <button type="button" class="nav-item" data-nav="navUnload" onclick="showPanel('navUnload')">
+    <span class="nav-icon">🚛</span><span class="nav-label">Unload</span>
+  </button>
+  <button type="button" class="nav-item nav-item-btn" onclick="openSettings()">
+    <span class="nav-icon">⚙️</span><span class="nav-label" data-i18n="nav.settings">Settings</span>
+  </button>
+</nav>
+
+<script src="version.js"></script>
+<script src="tank50.js"></script>
+<script src="tank25.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

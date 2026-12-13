@@ -1103,6 +1103,7 @@ function attemptUnlock(){
 /* ---------- Settings modal ---------- */
 function openSettings(){
   renderEntryCounts();
+  try{ renderModuleSettings(); }catch(e){}
   const modal=document.getElementById('settingsModal');
   const toggle=document.getElementById('pinEnabledToggle');
   toggle.checked=getPinEnabled();
@@ -1616,6 +1617,10 @@ function showPanel(navId){
     renderHistory();
     renderStockHistory();
     renderUnloadHistory();
+    try{ renderShiftHistory(); }catch(e){}
+  }
+  if(navId==='navShift'){
+    try{ onShiftPanelOpen(); }catch(e){}
   }
 }
 
@@ -1624,7 +1629,7 @@ function setReportsTab(tab){
   document.querySelectorAll('#reportsTabToggle .mode-btn').forEach(function(b){
     b.classList.toggle('is-active', b.dataset.rtab===tab);
   });
-  const map={reading:'reportsTabReading', stock:'reportsTabStock', unload:'reportsTabUnload'};
+  const map={reading:'reportsTabReading', stock:'reportsTabStock', unload:'reportsTabUnload', shift:'reportsTabShift'};
   Object.keys(map).forEach(function(key){
     const el=document.getElementById(map[key]);
     if(el) el.style.display=(key===tab)?'block':'none';
@@ -1632,6 +1637,7 @@ function setReportsTab(tab){
   if(tab==='reading') renderHistory();
   if(tab==='stock') renderStockHistory();
   if(tab==='unload') renderUnloadHistory();
+  if(tab==='shift'){ try{ renderShiftHistory(); }catch(e){} }
 }
 
 /* ================= Stock Management ================= */
@@ -2921,14 +2927,99 @@ async function shareUnloadImage(){
 
 /* ================= App version / last updated (values come from version.js) ================= */
 (function initAppInfo(){
+  // APP_LAST_UPDATED: 'YYYY-MM-DD' ya 'YYYY-MM-DD HH:MM'
   let txt=APP_LAST_UPDATED;
   try{
-    const d=new Date(APP_LAST_UPDATED+'T00:00:00');
-    if(!isNaN(d.getTime())) txt=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    const m=/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(APP_LAST_UPDATED);
+    if(m){
+      const d=new Date(m[1]+'T'+(m[2]?m[2]+':'+m[3]:'00:00')+':00');
+      if(!isNaN(d.getTime())){
+        txt=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+        if(m[2]){
+          let t;
+          try{ t=formatTimeHM(d,false); }catch(e){ t=d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}); }
+          txt+=', '+t;
+        }
+      }
+    }
   }catch(e){}
   document.querySelectorAll('[data-app-version]').forEach(el=>{ el.textContent=APP_VERSION; });
   document.querySelectorAll('[data-app-updated]').forEach(el=>{ el.textContent=txt; });
 })();
+
+/* ================= Modules On / Off (Settings checklist) ================= */
+const MODULES_KEY='fuelDipModulesHidden';
+const MODULE_LIST=[
+  {nav:'navHome',    icon:'🏠', name:'Home'},
+  {nav:'navTanks',   icon:'🛢', name:'Tanks (Dip Calculator)'},
+  {nav:'navReports', icon:'📊', name:'Reports'},
+  {nav:'navChart',   icon:'📋', name:'Dip Chart'},
+  {nav:'navStock',   icon:'📦', name:'Stock'},
+  {nav:'navUnload',  icon:'🚛', name:'Unloading'},
+  {nav:'navShift',   icon:'🕐', name:'Shift Closing'}
+];
+// Reports ke andar wale tabs jo module ke sath chupte hain
+const MODULE_REPORT_TABS={ navTanks:'reading', navStock:'stock', navUnload:'unload', navShift:'shift' };
+
+function getHiddenModules(){
+  try{ const a=JSON.parse(localStorage.getItem(MODULES_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function applyModules(){
+  const hidden=getHiddenModules();
+  document.querySelectorAll('.bottom-nav .nav-item[data-nav]').forEach(function(b){
+    b.style.display = hidden.indexOf(b.dataset.nav)>=0 ? 'none' : '';
+  });
+  // Reports tabs
+  let firstTab=null, activeHidden=false;
+  Object.keys(MODULE_REPORT_TABS).forEach(function(nav){
+    const btn=document.querySelector('#reportsTabToggle .mode-btn[data-rtab="'+MODULE_REPORT_TABS[nav]+'"]');
+    if(!btn) return;
+    const off=hidden.indexOf(nav)>=0;
+    btn.style.display=off?'none':'';
+    if(off && btn.classList.contains('is-active')) activeHidden=true;
+    if(!off && !firstTab) firstTab=MODULE_REPORT_TABS[nav];
+  });
+  if(activeHidden && firstTab) setReportsTab(firstTab);
+  // agar abhi khula module band ho gaya to pehla ON module kholo
+  const active=document.querySelector('.bottom-nav .nav-item.is-active[data-nav]');
+  if(active && hidden.indexOf(active.dataset.nav)>=0){
+    const first=MODULE_LIST.filter(function(m){ return hidden.indexOf(m.nav)<0; })[0];
+    if(first) showPanel(first.nav);
+  }
+}
+function renderModuleSettings(){
+  const box=document.getElementById('moduleCheckList');
+  if(!box) return;
+  const hidden=getHiddenModules();
+  box.innerHTML=MODULE_LIST.map(function(m){
+    const on=hidden.indexOf(m.nav)<0;
+    return '<label class="module-check'+(on?' is-on':'')+'">'+
+      '<input type="checkbox" '+(on?'checked':'')+' onchange="onModuleToggle(\''+m.nav+'\',this.checked,this)">'+
+      '<span class="module-check-icon">'+m.icon+'</span><span class="module-check-name">'+m.name+'</span>'+
+      '<span class="module-check-state">'+(on?'ON':'OFF')+'</span></label>';
+  }).join('');
+  const msg=document.getElementById('moduleMsg'); if(msg) msg.textContent='';
+}
+function onModuleToggle(nav,on,el){
+  let hidden=getHiddenModules().filter(function(n){ return n!==nav; });
+  if(!on) hidden.push(nav);
+  const visible=MODULE_LIST.filter(function(m){ return hidden.indexOf(m.nav)<0; }).length;
+  if(visible===0){
+    if(el) el.checked=true;
+    const msg=document.getElementById('moduleMsg');
+    if(msg){ msg.className='pin-setup-msg err'; msg.textContent='Kam az kam ek module ON hona zaroori hai.'; }
+    return;
+  }
+  try{ localStorage.setItem(MODULES_KEY,JSON.stringify(hidden)); }catch(e){}
+  applyModules();
+  renderModuleSettings();
+}
+function resetModules(){
+  try{ localStorage.removeItem(MODULES_KEY); }catch(e){}
+  applyModules();
+  renderModuleSettings();
+}
+applyModules();
 
 /* ================= Unloading: auto-suggest from saved history ================= */
 (function initUnloadAutocomplete(){

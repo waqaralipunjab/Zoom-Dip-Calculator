@@ -225,6 +225,16 @@
 
     <div class="modal-row modal-row-stack">
       <div>
+        <div class="modal-row-title">🧩 Modules On / Off</div>
+        <div class="modal-row-sub">Tick wale modules menu mein dikhenge, baqi chup jayenge. Data delete nahi hota — module dobara ON karne par sab wapis dikhega.</div>
+      </div>
+      <div class="module-check-list" id="moduleCheckList"></div>
+      <div id="moduleMsg" class="pin-setup-msg"></div>
+      <button type="button" class="save-btn save-btn-secondary" onclick="resetModules()">↺ Sab Modules ON</button>
+    </div>
+
+    <div class="modal-row modal-row-stack">
+      <div>
         <div class="modal-row-title">🧭 Bottom Menu Style</div>
         <div class="modal-row-sub">Neeche wale modules ki position, alignment, module name, corner aur border style. Tabdeeli foran apply hoti hai.</div>
       </div>
@@ -770,6 +780,7 @@
       <button type="button" class="mode-btn is-active" data-rtab="reading" onclick="setReportsTab('reading')">📊 Readings</button>
       <button type="button" class="mode-btn" data-rtab="stock" onclick="setReportsTab('stock')">📦 Stock</button>
       <button type="button" class="mode-btn" data-rtab="unload" onclick="setReportsTab('unload')">🚚 Unloading</button>
+      <button type="button" class="mode-btn" data-rtab="shift" onclick="setReportsTab('shift')">🕐 Shift</button>
     </div>
 
     <!-- READING HISTORY TAB -->
@@ -834,6 +845,26 @@
       <div id="ul_rangeNote" class="report-range-note"></div>
       <div id="unloadHistoryList" class="history-list">
         <div class="history-empty" data-i18n="unload.noRecords">No unloading records saved yet. Tap any saved entry to view as image.</div>
+      </div>
+    </div>
+
+    <!-- SHIFT CLOSING HISTORY TAB -->
+    <div id="reportsTabShift" class="reports-tab" style="display:none;">
+      <div class="history-head">
+        <span class="history-title">🕐 Shift Closing Reports</span>
+        <div class="history-actions">
+          <button type="button" class="history-excel" onclick="exportShiftExcel()">📊 Excel</button>
+          <button type="button" class="history-clear" onclick="clearShiftHistory()">Clear</button>
+        </div>
+      </div>
+      <div class="report-range-row">
+        <label class="field-inline"><span>Date From</span><input type="date" id="sc_rangeFrom" onchange="renderShiftHistory()"></label>
+        <label class="field-inline"><span>Upto Date</span><input type="date" id="sc_rangeTo" onchange="renderShiftHistory()"></label>
+        <button type="button" class="range-clear-btn" onclick="clearRangeInputs('sc_rangeFrom','sc_rangeTo',renderShiftHistory)">✕ Clear Range</button>
+      </div>
+      <div id="sc_rangeNote" class="report-range-note"></div>
+      <div id="shiftHistoryList" class="history-list">
+        <div class="history-empty">No shift closing reports saved yet.</div>
       </div>
     </div>
   </section>
@@ -1031,6 +1062,60 @@
   <div class="history-moved-note">📊 Unloading History has moved to the <b>Reports</b> tab — tap any saved entry there to view it as an image and share it.</div>
 </div>
 
+<!-- ===== SHIFT CLOSING PANEL ===== -->
+<div class="app-panel" id="panelShift" data-panel="navShift" style="display:none;">
+  <section class="chart-section shift-section">
+    <!-- Business Header -->
+    <div class="shift-biz-head">
+      <div class="shift-biz-name" id="sc_bizName">Al Mukhtar Petroleum</div>
+      <div class="shift-biz-address" id="sc_bizAddress" style="display:none;"></div>
+      <div class="shift-biz-title">SHIFT CLOSING READINGS</div>
+    </div>
+
+    <!-- Date & Day Info + Sales Shift -->
+    <div class="unload-form-grid">
+      <label class="field">
+        <span class="field-label">📅 Date</span>
+        <input id="sc_date" class="settings-input" type="date" onchange="onShiftDateChange()">
+      </label>
+      <div class="field">
+        <span class="field-label">🗓️ Day</span>
+        <div class="shift-day-box" id="sc_day">—</div>
+      </div>
+      <label class="field">
+        <span class="field-label">🕐 Sales Shift</span>
+        <select id="sc_shift" class="scheme-select" onchange="onShiftChange()">
+          <option value="1">Shift 1</option>
+          <option value="2">Shift 2</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">👤 Salesman <button type="button" class="staff-edit-link" onclick="event.preventDefault();openShiftStaff()">✏️ Edit Staff</button></span>
+        <select id="sc_salesman" class="scheme-select" onchange="saveShiftDraft()"></select>
+      </label>
+    </div>
+
+    <!-- Tank Dips -->
+    <div class="unload-divider"><span>📏 Tank Dips (mm → Ltrs auto)</span></div>
+    <div class="shift-tank-grid" id="sc_tankGrid"></div>
+    <div class="shift-total-row"><span>Total Tank Stock</span><strong id="sc_totalStock">0.0 L</strong></div>
+
+    <!-- Meter Readings -->
+    <div class="unload-divider"><span>⛽ Meter Readings</span></div>
+    <div id="sc_meterGroups"></div>
+
+    <div id="sc_editNote" class="shift-edit-note" style="display:none;"></div>
+
+    <div class="btn-row">
+      <button type="button" class="save-btn" onclick="saveShiftReport()">💾 Save Report</button>
+      <button type="button" class="copy-btn" onclick="shareShiftImage()">📤 Share as Image</button>
+      <button type="button" class="clear-btn" onclick="clearShiftForm()">🗑️ Clear All Data</button>
+    </div>
+  </section>
+
+  <div class="history-moved-note">📊 Saved Shift Closing reports <b>Reports → 🕐 Shift</b> tab mein hain — kisi bhi entry par tap karke image dekh/share kar sakte hain.</div>
+</div>
+
 </div>
 
 <!-- ===== Off-screen printable/shareable unloading receipt (captured via html2canvas) ===== -->
@@ -1158,6 +1243,39 @@
   </div>
 </div>
 
+<!-- ===== SHIFT STAFF MODAL ===== -->
+<div class="modal-overlay" id="shiftStaffModal" style="display:none;" onclick="closeShiftStaff(event)">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>👥 Shift Staff Names</h2>
+      <button type="button" class="modal-close" onclick="closeShiftStaff()">✕</button>
+    </div>
+    <div class="modal-row modal-row-stack">
+      <div class="staff-col">
+        <div class="staff-col-title">🕐 Shift 1</div>
+        <div id="staffList1"></div>
+        <div class="staff-row">
+          <input id="staffNew1" class="settings-input" type="text" maxlength="40" placeholder="New name" onkeydown="if(event.key==='Enter'){event.preventDefault();addStaff('1');}">
+          <button type="button" class="copy-btn staff-add" onclick="addStaff('1')">➕</button>
+        </div>
+      </div>
+      <div class="staff-col">
+        <div class="staff-col-title">🕐 Shift 2</div>
+        <div id="staffList2"></div>
+        <div class="staff-row">
+          <input id="staffNew2" class="settings-input" type="text" maxlength="40" placeholder="New name" onkeydown="if(event.key==='Enter'){event.preventDefault();addStaff('2');}">
+          <button type="button" class="copy-btn staff-add" onclick="addStaff('2')">➕</button>
+        </div>
+      </div>
+      <div id="shiftStaffMsg" class="pin-setup-msg"></div>
+      <div class="btn-row">
+        <button type="button" class="save-btn" onclick="saveShiftStaff()">💾 Save</button>
+        <button type="button" class="clear-btn" onclick="resetShiftStaff()">↺ Default</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="acDropdown" class="ac-dropdown" style="display:none;"></div>
 
 <!-- ===== BOTTOM NAV (mobile) ===== -->
@@ -1180,6 +1298,9 @@
   <button type="button" class="nav-item" data-nav="navUnload" onclick="showPanel('navUnload')">
     <span class="nav-icon">🚛</span><span class="nav-label">Unload</span>
   </button>
+  <button type="button" class="nav-item" data-nav="navShift" onclick="showPanel('navShift')">
+    <span class="nav-icon">🕐</span><span class="nav-label">Shift</span>
+  </button>
   <button type="button" class="nav-item nav-item-btn" onclick="openSettings()">
     <span class="nav-icon">⚙️</span><span class="nav-label" data-i18n="nav.settings">Settings</span>
   </button>
@@ -1189,5 +1310,6 @@
 <script src="tank50.js"></script>
 <script src="tank25.js"></script>
 <script src="script.js"></script>
+<script src="shift.js"></script>
 </body>
 </html>
